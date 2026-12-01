@@ -893,7 +893,7 @@ def gdalwarpPCR(input, output, tmpDir, isLddMap=False, isNominalMap=False):
         "gdalwarp "
         + te
         + tr
-        + " -srcnodata -3.4028234663852886e+38 -dstnodata mv "
+        + " "
         + str(tmpDir)
         + "tmp_inp.tif "
         + str(tmpDir)
