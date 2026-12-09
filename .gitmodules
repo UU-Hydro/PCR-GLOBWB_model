@@ -1,0 +1,5 @@
+[submodule "external/globgm"]
+	path = external/globgm
+	url = https://github.com/vanjaarsveldbarry/GLOBGM.git
+	branch = globgm_RAWS
+	shallow = true
