@@ -381,7 +381,7 @@ class IrrigationWaterDemand:
                 self.cropKC > 0.20,
                 pcr.ifthenelse(
                     self.readAvlWater
-                    < adjDeplFactor * self.irrigation_factor * self.totAvlWater,
+                    < (1.0 - adjDeplFactor) * self.irrigation_factor * self.totAvlWater,
                     pcr.max(
                         0.0,
                         self.totAvlWater * self.irrigation_factor - self.readAvlWater,
