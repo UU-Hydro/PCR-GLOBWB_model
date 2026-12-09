@@ -615,7 +615,7 @@ class LandCover:
             "maxPercolationLoss" in iniPaddyOptions
             and iniPaddyOptions["maxPercolationLoss"] != "None"
         ):
-            min_percolation_loss = vos.readPCRmapClone(
+            max_percolation_loss = vos.readPCRmapClone(
                 iniPaddyOptions["maxPercolationLoss"],
                 self.tmpDir,
                 self.inputDir,
@@ -1837,11 +1837,7 @@ class LandCover:
         if (
             self.name == "irrPaddy" or self.name == "irr_paddy"
         ) and self.includeIrrigation:
-            infiltration_loss = pcr.max(
-                self.design_percolation_loss,
-                ((1.0 / self.irrigationEfficiencyUsed) - 1.0) * self.topWaterLayer,
-            )
-            self.infiltration = pcr.min(infiltration_loss, self.infiltration)
+            self.infiltration = pcr.min(self.design_percolation_loss, self.infiltration)
 
         # update topWaterLayer after infiltration
         self.topWaterLayer = pcr.max(0.0, self.topWaterLayer - self.infiltration)
@@ -2148,6 +2144,10 @@ class LandCover:
                 0.0,
             )
 
+        # minimize interflow in irrigation areas
+        if self.name.startswith("irr") and self.includeIrrigation:
+            self.interflow = pcr.scalar(0.0)
+
     def scaleAllFluxes(self, groundwater):
 
         # rescale all fluxes based on the available water
@@ -2272,43 +2272,6 @@ class LandCover:
             self.capRiseUpp000005 = pcr.min(
                 estimateStorUpp005030BeforeCapRise, self.capRiseUpp000005
             )
-
-    def scaleAllFluxesForIrrigatedAreas(self, groundwater):
-
-        # minimize interflow in irrigation areas
-        if self.name.startswith("irr"):
-            self.interflow = 0.0
-
-        # idea of 16 June 2015: deep percolation should consider irrigation application losses
-        if self.name.startswith("irr"):
-
-            # the starting crop coefficient indicates the growing season
-            startingKC = 0.20
-
-            if self.numberOfLayers == 2:
-                deep_percolation_loss = self.percLow
-                deep_percolation_loss = pcr.max(
-                    deep_percolation_loss,
-                    pcr.max(0.0, self.storLow)
-                    * ((1.0 / self.irrigationEfficiencyUsed) - 1.0),
-                )
-                self.percLow = pcr.ifthenelse(
-                    self.cropKC > startingKC, deep_percolation_loss, self.percLow
-                )
-
-            if self.numberOfLayers == 3:
-                deep_percolation_loss = self.percLow030150
-                deep_percolation_loss = pcr.max(
-                    deep_percolation_loss,
-                    pcr.max(0.0, self.storLow030150)
-                    * ((1.0 / self.irrigationEfficiencyUsed) - 1.0),
-                )
-                self.percLow030150 = pcr.ifthenelse(
-                    self.cropKC > startingKC, deep_percolation_loss, self.percLow030150
-                )
-
-        # scale all fluxes based on the available water (alternative 1)
-        self.scaleAllFluxes(groundwater)
 
     def updateSoilStates(self):
 
@@ -2597,10 +2560,7 @@ class LandCover:
         self.estimateSoilFluxes(capRiseFrac, groundwater)
 
         # limit all fluxes to the available (source) storage
-        if self.name.startswith("irr") and self.includeIrrigation:
-            self.scaleAllFluxesForIrrigatedAreas(groundwater)
-        else:
-            self.scaleAllFluxes(groundwater)
+        self.scaleAllFluxes(groundwater)
 
         # update all soil states (including the final/corrected fluxes)
         self.updateSoilStates()
