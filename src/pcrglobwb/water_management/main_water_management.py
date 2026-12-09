@@ -1169,7 +1169,7 @@ class WaterManagement:
             self.potVolGroundwaterAbstract = pcr.min(
                 self.potVolGroundwaterAbstract,
                 remainingPixelAnnualGroundwaterAbstractionLimit
-                + pcr.max(0.0, routing.avgBaseflow),
+                + pcr.max(0.0, routing.avgBaseflow * vos.secondsPerDay()),
             )
 
         else:
@@ -1186,10 +1186,6 @@ class WaterManagement:
         readAvlStorGroundwater = pcr.min(
             readAvlStorGroundwater,
             self.maximumDailyGroundwaterAbstraction * self.cellArea,
-        )
-        # ignore groundwater storage in non-productive aquifers
-        readAvlStorGroundwater = pcr.ifthenelse(
-            groundwater.productive_aquifer, readAvlStorGroundwater, 0.0
         )
         # in non-productive aquifers, limit readAvlStorGroundwater to the current recharge (baseflow)
         readAvlStorGroundwater = pcr.ifthenelse(

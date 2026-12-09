@@ -1719,10 +1719,9 @@ class LandSurface:
 
         # on the last day of the year, save the land cover fractions (used in the next time step)
         if (
-            self.dynamicIrrigationArea
-            and self.includeIrrigation
-            and currTimeStep.isLastDayOfYear
-        ):
+            (self.dynamicIrrigationArea and self.includeIrrigation)
+            or not self.noAnnualChangesInLandCoverParameter
+        ) and currTimeStep.isLastDayOfYear():
             for coverType in self.coverTypes:
                 self.landCoverObj[coverType].previousFracVegCover = self.landCoverObj[
                     coverType
