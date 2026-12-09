@@ -533,6 +533,13 @@ class WaterManagement:
             + vol_gross_sectoral_water_demands["livestock"]
         )
 
+        # total demand of all sectors, not limited by available water (m3)
+        self.volTotalPotentialMaximumGrossDemand = pcr.scalar(0.0)
+        for sector_name in self.sector_names:
+            self.volTotalPotentialMaximumGrossDemand += (
+                vol_gross_sectoral_water_demands[sector_name]
+            )
+
         # remaining and satisfied gross sectoral water demands (m3)
         self.satisfied_gross_sectoral_water_demands = {}
         self.remaining_gross_sectoral_water_demands = {}
@@ -908,9 +915,12 @@ class WaterManagement:
                 groundwater.avgAllocation * self.cellArea,
             )
             - (1.0 - self.swAbstractionFractionDict["irrigation"])
-            * remainingIrrigationLivestock
+            * self.volTotalIrrigationLivestockDemand
             - (1.0 - swAbstractionFraction_industrial_domestic)
-            * remainingIndustrialDomestic,
+            * (
+                self.volTotalPotentialMaximumGrossDemand
+                - self.volTotalIrrigationLivestockDemand
+            ),
         )
 
         # total demand to allocate from surface water, limited by swAbstractionFractionDict and the
