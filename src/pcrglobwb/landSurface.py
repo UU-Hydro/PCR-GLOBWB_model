@@ -1100,6 +1100,15 @@ class LandSurface:
             logger.info(f"Setting land cover parameters: {coverType}")
             self.landCoverObj[coverType].set_land_cover_parameters(currTimeStep)
 
+        # land cover fractions with the historical irrigation areas of the current year
+        if (
+            self.dynamicIrrigationArea
+            and self.includeIrrigation
+            and (currTimeStep.timeStepPCR == 1 or currTimeStep.doy == 1)
+            and not self.noLandCoverFractionCorrection
+        ):
+            self.scaleDynamicIrrigation(currTimeStep.year)
+
         # transfer states between land cover types due to dynamic irrigation areas (expansion/reduction);
         # done at the start of each year, including the first time step
         self.state_transfer_among_land_cover(currTimeStep)
