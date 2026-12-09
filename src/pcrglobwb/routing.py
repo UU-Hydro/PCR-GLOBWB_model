@@ -1799,9 +1799,6 @@ class Routing:
         # return channelStorageThatWillNotMove to channelStorage
         self.channelStorage += channelStorageThatWillNotMove
 
-        # channel storage cannot be negative
-        self.channelStorage = pcr.max(0.0, self.channelStorage)
-
     def update(self, landSurface, groundwater, currTimeStep, meteo):
 
         logger.info("routing in progress")
@@ -2322,9 +2319,6 @@ class Routing:
             self.channelStorage
         )
 
-        # reported channel storage cannot be negative
-        self.channelStorage = pcr.max(0.0, self.channelStorage)
-
         if self.quality:
             self.estimate_concentrations()
 
@@ -2791,9 +2785,6 @@ class Routing:
 
         # return channelStorageThatWillNotMove to channelStorage
         self.channelStorage += channelStorageThatWillNotMove
-
-        # reported channel storage cannot be negative
-        self.channelStorage = pcr.max(0.0, self.channelStorage)
 
         # channel discharge of the current time step (m3/s)
         self.discharge = self.Q / vos.secondsPerDay()
@@ -5409,7 +5400,8 @@ class Routing:
 
         # channel storage with discharge threshold, to estimate in-stream concentrations
         self.channelStorage_Qthres = pcr.ifthenelse(
-            pcr.cover(self.disChanWaterBody, vos.MV) > self.WQ_discharge_threshold,
+            (pcr.cover(self.disChanWaterBody, vos.MV) > self.WQ_discharge_threshold)
+            & (self.channelStorage > 0.0),
             self.channelStorage,
             vos.MV,
         )
