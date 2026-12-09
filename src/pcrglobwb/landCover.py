@@ -40,6 +40,23 @@ class LandCover:
         if iniItems.waterDemandOptions["includeIrrigation"] == "True":
             self.includeIrrigation = True
 
+        self.irrigationType = None
+        if (
+            "irrigationType" in self.iniItemsLC
+            and self.iniItemsLC["irrigationType"] != "None"
+        ):
+            self.irrigationType = self.iniItemsLC["irrigationType"]
+
+        if self.irrigationType not in [None, "irrPaddy", "irrNonPaddy"]:
+            msg = f"irrigationType should be irrPaddy or irrNonPaddy, not {self.irrigationType}."
+            raise ValueError(msg)
+        if self.irrigationType is None and self.name.startswith("irr"):
+            msg = f"Landcover name starts with irr ({self.name}), but irrigationType is not specified."
+            raise ValueError(msg)
+        if self.irrigationType is not None and not self.name.startswith("irr"):
+            msg = f"Landcover name does not start with irr ({self.name}), but irrigationType is specified."
+            raise ValueError(msg)
+
         # irrigation efficiency map (-)
         self.irrigationEfficiency = irrigationEfficiency
 
@@ -227,14 +244,14 @@ class LandCover:
 
         # additional parameters for irrigation areas (always fixed): cropDeplFactor (-), the crop
         # depletion factor during irrigation, needed for non-paddy irrigation areas
-        if self.iniItemsLC["name"].startswith("irr") and self.name != "irrPaddy":
+        if self.irrigationType == "irrNonPaddy":
             self.cropDeplFactor = vos.readPCRmapClone(
                 self.iniItemsLC["cropDeplFactor"],
                 self.tmpDir,
                 self.inputDir,
             )
         # infiltration/percolation losses of paddy fields
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             self.design_percolation_loss = self.estimate_paddy_infiltration_loss(
                 self.iniItemsLC
             )
@@ -1647,7 +1664,7 @@ class LandCover:
         self.directRunoff = pcr.min(self.topWaterLayer, self.directRunoff)
 
         # minimize directRunoff in irrigation areas
-        if self.name.startswith("irr") and self.includeIrrigation:
+        if self.irrigationType is not None and self.includeIrrigation:
             self.directRunoff = pcr.scalar(0.0)
 
         # update topWaterLayer after directRunoff
@@ -1792,7 +1809,7 @@ class LandCover:
         # openWaterEvap is only for evaporation from paddy fields
         self.openWaterEvap = pcr.spatial(pcr.scalar(0.0))
 
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             self.openWaterEvap = pcr.min(
                 pcr.max(0.0, self.topWaterLayer), remainingPotETP
             )
@@ -1834,9 +1851,7 @@ class LandCover:
             )
 
         # for paddy fields, infiltration should consider percolation losses
-        if (
-            self.name == "irrPaddy" or self.name == "irr_paddy"
-        ) and self.includeIrrigation:
+        if self.irrigationType == "irrPaddy" and self.includeIrrigation:
             self.infiltration = pcr.min(self.design_percolation_loss, self.infiltration)
 
         # update topWaterLayer after infiltration
@@ -1902,7 +1917,7 @@ class LandCover:
         relActTranspiration = pcr.min(1.0, relActTranspiration)
 
         # Edwin (23 March 2015): no transpiration reduction in irrigated areas
-        if self.name.startswith("irr") and self.includeIrrigation:
+        if self.irrigationType is not None and self.includeIrrigation:
             relActTranspiration = pcr.scalar(1.0)
 
         # partition potential transpiration (based on Rens's oldcalc script of 30 July 2015)
@@ -1960,7 +1975,7 @@ class LandCover:
         actBareSoilEvap = pcr.cover(actBareSoilEvap, 0.0)
 
         # no bare soil evaporation in inundated paddy fields
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             # no bare soil evaporation if topWaterLayer is above the threshold (Edwin, 23 March 2015)
             treshold = self.potBareSoilEvap + self.potTranspiration
             actBareSoilEvap = pcr.ifthenelse(
@@ -2145,7 +2160,7 @@ class LandCover:
             )
 
         # minimize interflow in irrigation areas
-        if self.name.startswith("irr") and self.includeIrrigation:
+        if self.irrigationType is not None and self.includeIrrigation:
             self.interflow = pcr.scalar(0.0)
 
     def scaleAllFluxes(self, groundwater):
@@ -2567,7 +2582,7 @@ class LandCover:
 
         # irrigation transpiration deficit for reporting
         self.irrigationTranspirationDeficit = 0.0
-        if self.name.startswith("irr"):
+        if self.irrigationType is not None:
             self.irrigationTranspirationDeficit = pcr.max(
                 0.0, self.potTranspiration - self.actTranspiTotal
             )
