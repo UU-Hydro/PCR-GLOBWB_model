@@ -291,6 +291,11 @@ class IrrigationWaterDemand:
         self.cropKC = landSurface.landCoverObj[self.name].cropKC
         self.topWaterLayer = landSurface.landCoverObj[self.name].topWaterLayer
 
+        # water capacity within the root zone with the yearly land cover parameters
+        if currTimeStep.timeStepPCR == 1 or currTimeStep.doy == 1:
+            self.maxRootDepth = landSurface.landCoverObj[self.name].maxRootDepth
+            self.calculateTotAvlWaterCapacityInRootZone()
+
         if self.numberOfLayers == 2:
             self.adjRootFrUpp = landSurface.landCoverObj[self.name].adjRootFrUpp
             self.adjRootFrLow = landSurface.landCoverObj[self.name].adjRootFrLow
