@@ -472,6 +472,11 @@ class IrrigationWaterDemand:
                 1.0, pcr.max(0.10, self.irrigationEfficiency)
             )
 
+            # reduce the net demand by netLqWaterToSoil
+            self.irrGrossDemand = pcr.max(
+                0.0, self.irrGrossDemand - self.netLqWaterToSoil
+            )
+
             # demand including inefficiency
             self.irrGrossDemand = pcr.cover(
                 self.irrGrossDemand / pcr.min(1.0, self.irrigationEfficiencyUsed), 0.0
@@ -480,15 +485,10 @@ class IrrigationWaterDemand:
             # this demand is not limited by the available water
             self.irrGrossDemand = pcr.ifthen(self.landmask, self.irrGrossDemand)
 
-            # reduce irrGrossDemand by netLqWaterToSoil
-            self.irrGrossDemand = pcr.max(
-                0.0, self.irrGrossDemand - self.netLqWaterToSoil
-            )
-
             # minimum demand to start irrigating (m/day); TODO: set in the ini file
             minimum_demand = 0.005
             if self.name == "irrPaddy" or self.name == "irr_paddy":
-                minimum_demand = pcr.min(self.minTopWaterLayer, 0.025)
+                minimum_demand = pcr.min(self.minTopWaterLayer, minimum_demand)
             self.irrGrossDemand = pcr.ifthenelse(
                 self.irrGrossDemand > minimum_demand, self.irrGrossDemand, 0.0
             )
@@ -496,7 +496,7 @@ class IrrigationWaterDemand:
             # maximum demand (m/day); TODO: set in the ini file
             maximum_demand = 0.025
             if self.name == "irrPaddy" or self.name == "irr_paddy":
-                maximum_demand = pcr.min(self.minTopWaterLayer, 0.025)
+                maximum_demand = pcr.min(self.minTopWaterLayer, maximum_demand)
             self.irrGrossDemand = pcr.min(maximum_demand, self.irrGrossDemand)
 
             # ignore small demands (less than 1 mm)
