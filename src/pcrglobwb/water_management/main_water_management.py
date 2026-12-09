@@ -50,7 +50,10 @@ class WaterManagement:
         self.prioritizeLocalSourceToMeetWaterDemand = True
         if (
             "prioritizeLocalSourceToMeetWaterDemand" in iniItems.waterManagementOptions
-            and iniItems.waterManagementOptions["pumpingCapacityNC"] == "False"
+            and iniItems.waterManagementOptions[
+                "prioritizeLocalSourceToMeetWaterDemand"
+            ]
+            == "False"
         ):
             self.prioritizeLocalSourceToMeetWaterDemand = False
             logger.info(
