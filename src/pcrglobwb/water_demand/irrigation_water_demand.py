@@ -333,8 +333,7 @@ class IrrigationWaterDemand:
         if currTimeStep.doy == 1 or currTimeStep.timeStepPCR == 1:
             self.get_irrigation_efficiency(currTimeStep)
 
-        # irrigation water demand (m/day) for paddy and non-paddy fields;
-        # TODO: split between paddy and non-paddy fields
+        # irrigation water demand (m/day) for paddy and non-paddy fields
         self.irrGrossDemand = pcr.scalar(0.0)
         if self.name == "irrPaddy" or self.name == "irr_paddy":
             # function of cropKC (evaporation and transpiration) and topWaterLayer (water in the field)

@@ -1587,18 +1587,20 @@ class LandSurface:
             0.0, self.totalPotentialGrossDemand - self.irrGrossDemand
         )
 
-        # total fraction of irrigated areas within the cell
-        total_cell_fraction_of_irrigated_areas = pcr.ifthen(
-            self.landmask, pcr.scalar(0.0)
-        )
+        # irrigation demand per irrigation land cover type and in total, over the cell (m)
+        cell_irrigation_demand = {}
+        total_cell_irrigation_demand = pcr.ifthen(self.landmask, pcr.scalar(0.0))
         for coverType in self.coverTypes:
             if coverType.startswith("irr"):
-                total_cell_fraction_of_irrigated_areas = (
-                    total_cell_fraction_of_irrigated_areas
-                    + self.landCoverObj[coverType].fracVegCover
+                cell_irrigation_demand[coverType] = (
+                    self.water_demand.water_demand_irrigation[coverType].irrGrossDemand
+                    * self.landCoverObj[coverType].fracVegCover
+                )
+                total_cell_irrigation_demand = (
+                    total_cell_irrigation_demand + cell_irrigation_demand[coverType]
                 )
 
-        # distribute the allocated irrigation water
+        # distribute the allocated irrigation water proportional to the irrigation demand
         self.satisfied_irrigation_water_volume = {}
         self.satisfied_irrigation_water_height = {}
         for coverType in self.coverTypes:
@@ -1607,12 +1609,11 @@ class LandSurface:
             if coverType.startswith("irr"):
 
                 # (m3)
-                self.satisfied_irrigation_water_volume[coverType] = pcr.ifthenelse(
-                    total_cell_fraction_of_irrigated_areas > 0.0,
+                self.satisfied_irrigation_water_volume[coverType] = (
                     self.irrigationWaterWithdrawal
-                    * self.landCoverObj[coverType].fracVegCover
-                    / total_cell_fraction_of_irrigated_areas,
-                    pcr.scalar(0.0),
+                    * vos.getValDivZero(
+                        cell_irrigation_demand[coverType], total_cell_irrigation_demand
+                    )
                 )
 
                 # (m)
