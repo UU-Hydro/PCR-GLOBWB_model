@@ -86,24 +86,23 @@ class Configuration:
                 ]
             }
         )
-        renamed_keys.update(
-            {
-                ("landSurfaceOptions", f"treshold_to_{key}"): (
-                    "waterManagementOptions",
-                    f"threshold_to_{key}",
-                )
-                for key in [
-                    "maximize_irrigation_surface_water",
-                    "minimize_fossil_groundwater_irrigation",
-                ]
-            }
-        )
-        renamed_keys[
-            ("landSurfaceOptions", "allocationSegmentsForGroundSurfaceWater")
-        ] = (
-            "waterManagementOptions",
-            "allocationSegmentsForDesalinatedWaterSource and allocationSegmentsForSurfaceWaterSource",
-        )
+        for section in ["landSurfaceOptions", "waterManagementOptions"]:
+            renamed_keys.update(
+                {
+                    (section, f"treshold_to_{key}"): (
+                        "waterManagementOptions",
+                        f"threshold_to_{key}",
+                    )
+                    for key in [
+                        "maximize_irrigation_surface_water",
+                        "minimize_fossil_groundwater_irrigation",
+                    ]
+                }
+            )
+            renamed_keys[(section, "allocationSegmentsForGroundSurfaceWater")] = (
+                "waterManagementOptions",
+                "allocationSegmentsForDesalinatedWaterSource and allocationSegmentsForSurfaceWaterSource",
+            )
         renamed_keys[("groundwaterOptions", "allocationSegmentsForGroundwater")] = (
             "waterManagementOptions",
             "allocationSegmentsForGroundwaterSource",
