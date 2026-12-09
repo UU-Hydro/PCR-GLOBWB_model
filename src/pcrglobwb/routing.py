@@ -2302,9 +2302,12 @@ class Routing:
         # reported channel discharge cannot be negative
         self.discharge = pcr.max(0.0, self.discharge)
         self.discharge = pcr.ifthen(self.landmask, self.discharge)
+        self.disChanWaterBody = pcr.cover(
+            pcr.ifthen(self.WaterBodies.waterBodyOut, self.discharge), 0.0
+        )
         self.disChanWaterBody = pcr.ifthen(
             pcr.scalar(self.WaterBodies.waterBodyIds) > 0.0,
-            pcr.areamaximum(self.discharge, self.WaterBodies.waterBodyIds),
+            pcr.areamaximum(self.disChanWaterBody, self.WaterBodies.waterBodyIds),
         )
         self.disChanWaterBody = pcr.cover(self.disChanWaterBody, self.discharge)
         self.disChanWaterBody = pcr.ifthen(self.landmask, self.disChanWaterBody)
@@ -2798,9 +2801,12 @@ class Routing:
         self.discharge = pcr.max(0.0, self.discharge)
         self.discharge = pcr.ifthen(self.landmask, self.discharge)
 
+        self.disChanWaterBody = pcr.cover(
+            pcr.ifthen(self.WaterBodies.waterBodyOut, self.discharge), 0.0
+        )
         self.disChanWaterBody = pcr.ifthen(
             pcr.scalar(self.WaterBodies.waterBodyIds) > 0.0,
-            pcr.areamaximum(self.discharge, self.WaterBodies.waterBodyIds),
+            pcr.areamaximum(self.disChanWaterBody, self.WaterBodies.waterBodyIds),
         )
         self.disChanWaterBody = pcr.cover(self.disChanWaterBody, self.discharge)
         self.disChanWaterBody = pcr.ifthen(self.landmask, self.disChanWaterBody)
