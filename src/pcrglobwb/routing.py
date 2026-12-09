@@ -1836,6 +1836,10 @@ class Routing:
         # channel width (m), depth (m) and fraction
         self.channelWidth = self.wMean
         self.channelDepth = pcr.max(0.0, self.yMean)
+        if self.predefinedChannelDepth is not None:
+            self.channelDepth = pcr.cover(
+                self.predefinedChannelDepth, self.channelDepth
+            )
         self.channelFraction = pcr.max(
             0.0, pcr.min(1.0, self.channelWidth * self.channelLength / self.cellArea)
         )
