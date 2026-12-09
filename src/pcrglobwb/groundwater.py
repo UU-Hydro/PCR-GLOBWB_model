@@ -767,9 +767,6 @@ class Groundwater:
             self.recessionCoeff * self.storGroundwater,
             baseflow,
         )
-        # the minimum is the linear reservoir value
-        min_baseflow = self.recessionCoeff * self.storGroundwater
-        baseflow = pcr.max(min_baseflow, baseflow)
         # make sure baseflow is always positive
         self.baseflow = pcr.max(0.0, pcr.min(self.storGroundwater, baseflow))
 

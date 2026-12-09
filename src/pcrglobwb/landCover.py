@@ -1337,7 +1337,12 @@ class LandCover:
         # Rens: DSC[TYPE] = if(TA<=TT,CFR*SCF_L[TYPE],-min(SC_L[TYPE],max(TA-TT,0)*CFMAX*Duration*timeslice()))
         deltaSnowCover = pcr.ifthenelse(
             meteo.temperature <= self.freezingT,
-            self.refreezingCoeff * self.snowFreeWater,
+            pcr.min(
+                self.snowFreeWater,
+                self.refreezingCoeff
+                * self.degreeDayFactor
+                * (self.freezingT - meteo.temperature),
+            ),
             -pcr.min(
                 self.snowCoverSWE,
                 pcr.max(meteo.temperature - self.freezingT, 0.0) * self.degreeDayFactor,
