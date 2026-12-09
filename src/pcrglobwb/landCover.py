@@ -1908,9 +1908,7 @@ class LandCover:
         # update topWaterLayer after the additional direct runoff
         self.topWaterLayer = pcr.min(self.topWaterLayer, self.minTopWaterLayer)
 
-    def estimateTranspirationAndBareSoilEvap(
-        self, returnTotalEstimation=False, returnTotalTranspirationOnly=False
-    ):
+    def estimateTranspirationAndBareSoilEvap(self):
 
         # transpiration: fractions based on root fractions and actual layer storages
         # Rens: WF1= if((S1_L[TYPE]+S2_L[TYPE])>0,RFW1[TYPE]*S1_L[TYPE]/max(1e-9,RFW1[TYPE]*S1_L[TYPE]+RFW2[TYPE]*S2_L[TYPE]),RFW1[TYPE])
@@ -1943,26 +1941,23 @@ class LandCover:
                 self.adjRootFrUpp005030,
             )
 
-        # no reduction when returnTotalEstimation
-        relActTranspiration = pcr.scalar(1.0)
-        if not returnTotalEstimation:
-            # reduction factor for transpiration (actual over potential transpiration)
-            # Rens: FRACTA[TYPE] = (WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-(1+BCF[TYPE])/BCF[TYPE]*WFRACB))/(WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-WFRACB))
-            relActTranspiration = (
-                self.parameters.rootZoneWaterStorageCap
-                + self.arnoBeta
-                * self.rootZoneWaterStorageRange
-                * (1.0 - (1.0 + self.arnoBeta) / self.arnoBeta * self.WFRACB)
-            ) / (
-                self.parameters.rootZoneWaterStorageCap
-                + self.arnoBeta * self.rootZoneWaterStorageRange * (1.0 - self.WFRACB)
-            )
-            # Rens: FRACTA[TYPE] = (1-SATFRAC_L)/(1+(max(0.01,FRACTA[TYPE])/THEFF_50[TYPE])**(-3*BCH_50))
-            relActTranspiration = (1.0 - self.satAreaFrac) / (
-                1.0
-                + (pcr.max(0.01, relActTranspiration) / self.effSatAt50)
-                ** (self.effPoreSizeBetaAt50 * pcr.scalar(-3.0))
-            )
+        # reduction factor for transpiration (actual over potential transpiration)
+        # Rens: FRACTA[TYPE] = (WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-(1+BCF[TYPE])/BCF[TYPE]*WFRACB))/(WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-WFRACB))
+        relActTranspiration = (
+            self.parameters.rootZoneWaterStorageCap
+            + self.arnoBeta
+            * self.rootZoneWaterStorageRange
+            * (1.0 - (1.0 + self.arnoBeta) / self.arnoBeta * self.WFRACB)
+        ) / (
+            self.parameters.rootZoneWaterStorageCap
+            + self.arnoBeta * self.rootZoneWaterStorageRange * (1.0 - self.WFRACB)
+        )
+        # Rens: FRACTA[TYPE] = (1-SATFRAC_L)/(1+(max(0.01,FRACTA[TYPE])/THEFF_50[TYPE])**(-3*BCH_50))
+        relActTranspiration = (1.0 - self.satAreaFrac) / (
+            1.0
+            + (pcr.max(0.01, relActTranspiration) / self.effSatAt50)
+            ** (self.effPoreSizeBetaAt50 * pcr.scalar(-3.0))
+        )
         relActTranspiration = pcr.max(0.0, relActTranspiration)
         relActTranspiration = pcr.min(1.0, relActTranspiration)
 
@@ -2008,14 +2003,13 @@ class LandCover:
                 relActTranspiration * potTranspirationLow030150, 0.0
             )
 
-        # bare soil evaporation (potential); no reduction when returnTotalEstimation
         actBareSoilEvap = self.potBareSoilEvap
-        if self.numberOfLayers == 2 and not returnTotalEstimation:
+        if self.numberOfLayers == 2:
             # Rens: ES_a[TYPE] = SATFRAC_L*min(ES_p[TYPE],KS1[TYPE]*Duration*timeslice())+(1-SATFRAC_L)*min(ES_p[TYPE],KTHEFF1*Duration*timeslice())
             actBareSoilEvap = self.satAreaFrac * pcr.min(
                 self.potBareSoilEvap, self.parameters.kSatUpp
             ) + (1.0 - self.satAreaFrac) * pcr.min(self.potBareSoilEvap, self.kUnsatUpp)
-        if self.numberOfLayers == 3 and not returnTotalEstimation:
+        if self.numberOfLayers == 3:
             actBareSoilEvap = self.satAreaFrac * pcr.min(
                 self.potBareSoilEvap, self.parameters.kSatUpp000005
             ) + (1.0 - self.satAreaFrac) * pcr.min(
@@ -2034,33 +2028,14 @@ class LandCover:
             )
 
         if self.numberOfLayers == 2:
-            if returnTotalEstimation:
-                if returnTotalTranspirationOnly:
-                    return actTranspiUpp + actTranspiLow
-                else:
-                    return actBareSoilEvap + actTranspiUpp + actTranspiLow
-            else:
-                return actBareSoilEvap, actTranspiUpp, actTranspiLow
+            return actBareSoilEvap, actTranspiUpp, actTranspiLow
         if self.numberOfLayers == 3:
-            if returnTotalEstimation:
-                if returnTotalTranspirationOnly:
-                    return (
-                        actTranspiUpp000005 + actTranspiUpp005030 + actTranspiLow030150
-                    )
-                else:
-                    return (
-                        actBareSoilEvap
-                        + actTranspiUpp000005
-                        + actTranspiUpp005030
-                        + actTranspiLow030150
-                    )
-            else:
-                return (
-                    actBareSoilEvap,
-                    actTranspiUpp000005,
-                    actTranspiUpp005030,
-                    actTranspiLow030150,
-                )
+            return (
+                actBareSoilEvap,
+                actTranspiUpp000005,
+                actTranspiUpp005030,
+                actTranspiLow030150,
+            )
 
     def estimateSoilFluxes(self, capRiseFrac, groundwater):
 
