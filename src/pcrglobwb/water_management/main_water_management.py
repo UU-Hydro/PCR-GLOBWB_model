@@ -280,16 +280,9 @@ class WaterManagement:
             "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
             in iniItems.waterManagementOptions
         ):
-            if (
-                iniItems.waterManagementOptions[
-                    "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
-                ]
-                != "None"
-                or iniItems.waterManagementOptions[
-                    "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
-                ]
-                != "False"
-            ):
+            if iniItems.waterManagementOptions[
+                "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
+            ] not in ["None", "False"]:
 
                 logger.info("Setting max sw source fraction for domestic/industrial")
                 self.maximumNonIrrigationSurfaceWaterAbstractionFractionData = pcr.min(
@@ -315,11 +308,7 @@ class WaterManagement:
                 iniItems.waterManagementOptions[
                     "predefinedNonIrrigationSurfaceWaterAbstractionFractionData"
                 ]
-                != "None"
-                or iniItems.waterManagementOptions[
-                    "predefinedNonIrrigationSurfaceWaterAbstractionFractionData"
-                ]
-                != "False"
+                not in ["None", "False"]
             )
         ):
 

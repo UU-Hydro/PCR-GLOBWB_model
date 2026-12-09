@@ -1265,7 +1265,7 @@ class LandCover:
                     ),
                 ),
             )
-            fracPotTranspiration = pcr.scalar(1.0 - self.fracPotBareSoilEvap)
+            fracPotTranspiration = pcr.scalar(1.0 - fracPotBareSoilEvap)
             # subtract interceptEvap from potBareSoilEvap and potTranspiration
             self.potBareSoilEvap = pcr.max(
                 0.0, self.potBareSoilEvap - fracPotBareSoilEvap * self.interceptEvap
