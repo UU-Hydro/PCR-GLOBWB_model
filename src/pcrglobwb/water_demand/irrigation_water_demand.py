@@ -58,7 +58,7 @@ class IrrigationWaterDemand:
             ]
         # a specific one in the landCoverOptions takes precedence
         if "irrigationEfficiency" in self.iniItemsIrrLC:
-            self.ini_items_for_irrigation_efficiency = self.iniItemsIrrLCOptions[
+            self.ini_items_for_irrigation_efficiency = self.iniItemsIrrLC[
                 "irrigationEfficiency"
             ]
         # otherwise, use 1.0
