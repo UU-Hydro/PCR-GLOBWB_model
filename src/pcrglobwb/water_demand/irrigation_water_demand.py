@@ -44,11 +44,6 @@ class IrrigationWaterDemand:
 
         self.numberOfLayers = landCoverObject.numberOfLayers
 
-        self.maxRootDepth = landCoverObject.maxRootDepth
-
-        # water capacity within the root zone (sets self.totAvlWater)
-        self.calculateTotAvlWaterCapacityInRootZone()
-
         # irrigation efficiency input (value or file name)
         self.ini_items_for_irrigation_efficiency = None
         # by default, use the one in waterDemandOptions
@@ -142,7 +137,7 @@ class IrrigationWaterDemand:
             ) * (
                 self.parameters.satVolMoistContUpp - self.parameters.resVolMoistContUpp
             ) * pcr.min(
-                self.parameters.thickUpp, self.maxRootDepth
+                self.parameters.thickUpp, self.rootDepth
             ) + (
                 pcr.max(
                     0.0,
@@ -153,7 +148,7 @@ class IrrigationWaterDemand:
                 self.parameters.satVolMoistContLow - self.parameters.resVolMoistContLow
             ) * pcr.min(
                 self.parameters.thickLow,
-                pcr.max(self.maxRootDepth - self.parameters.thickUpp, 0.0),
+                pcr.max(self.rootDepth - self.parameters.thickUpp, 0.0),
             )
             # (supported by Rens)
             self.totAvlWater = pcr.min(
@@ -172,7 +167,7 @@ class IrrigationWaterDemand:
                     self.parameters.satVolMoistContUpp000005
                     - self.parameters.resVolMoistContUpp000005
                 )
-                * pcr.min(self.parameters.thickUpp000005, self.maxRootDepth)
+                * pcr.min(self.parameters.thickUpp000005, self.rootDepth)
                 + pcr.max(
                     0.0,
                     self.parameters.effSatAtFieldCapUpp005030
@@ -184,7 +179,7 @@ class IrrigationWaterDemand:
                 )
                 * pcr.min(
                     self.parameters.thickUpp005030,
-                    pcr.max(0.0, self.maxRootDepth - self.parameters.thickUpp000005),
+                    pcr.max(0.0, self.rootDepth - self.parameters.thickUpp000005),
                 )
                 + pcr.max(
                     0.0,
@@ -198,7 +193,7 @@ class IrrigationWaterDemand:
                 * pcr.min(
                     self.parameters.thickLow030150,
                     pcr.max(
-                        self.maxRootDepth
+                        self.rootDepth
                         - self.parameters.thickUpp000005
                         - self.parameters.thickUpp005030,
                         0.0,
@@ -212,7 +207,7 @@ class IrrigationWaterDemand:
                 + self.parameters.storCapLow030150,
             )
 
-    def get_readily_available_water_within_the_root_zone(self):
+    def get_available_water_above_wilting_within_the_root_zone(self):
 
         if self.numberOfLayers == 2:
             effSatUpp = vos.getValDivZero(self.storUpp, self.parameters.storCapUpp)
@@ -220,20 +215,20 @@ class IrrigationWaterDemand:
             effSatUpp = pcr.min(1.0, effSatUpp)
             effSatLow = pcr.min(1.0, effSatLow)
 
-            # readily available water in the root zone (upper soil layers)
-            readAvlWater = (
+            # available water above wilting point in the root zone (upper soil layers)
+            avlWaterAboveWilt = (
                 pcr.max(0.0, effSatUpp - self.parameters.effSatAtWiltPointUpp)
             ) * (
                 self.parameters.satVolMoistContUpp - self.parameters.resVolMoistContUpp
             ) * pcr.min(
-                self.parameters.thickUpp, self.maxRootDepth
+                self.parameters.thickUpp, self.rootDepth
             ) + (
                 pcr.max(0.0, effSatLow - self.parameters.effSatAtWiltPointLow)
             ) * (
                 self.parameters.satVolMoistContLow - self.parameters.resVolMoistContLow
             ) * pcr.min(
                 self.parameters.thickLow,
-                pcr.max(self.maxRootDepth - self.parameters.thickUpp, 0.0),
+                pcr.max(self.rootDepth - self.parameters.thickUpp, 0.0),
             )
 
         if self.numberOfLayers == 3:
@@ -251,8 +246,8 @@ class IrrigationWaterDemand:
             effSatUpp005030 = pcr.min(1.0, effSatUpp005030)
             effSatLow030150 = pcr.min(1.0, effSatLow030150)
 
-            # readily available water in the root zone (upper soil layers)
-            readAvlWater = (
+            # available water above wilting point in the root zone (upper soil layers)
+            avlWaterAboveWilt = (
                 pcr.max(
                     0.0,
                     effSatUpp000005 - self.parameters.effSatAtWiltPointUpp000005,
@@ -261,7 +256,7 @@ class IrrigationWaterDemand:
                     self.parameters.satVolMoistContUpp000005
                     - self.parameters.resVolMoistContUpp000005
                 )
-                * pcr.min(self.parameters.thickUpp000005, self.maxRootDepth)
+                * pcr.min(self.parameters.thickUpp000005, self.rootDepth)
                 + pcr.max(
                     0.0,
                     effSatUpp005030 - self.parameters.effSatAtWiltPointUpp005030,
@@ -272,7 +267,7 @@ class IrrigationWaterDemand:
                 )
                 * pcr.min(
                     self.parameters.thickUpp005030,
-                    pcr.max(0.0, self.maxRootDepth - self.parameters.thickUpp000005),
+                    pcr.max(0.0, self.rootDepth - self.parameters.thickUpp000005),
                 )
                 + pcr.max(
                     0.0,
@@ -285,7 +280,7 @@ class IrrigationWaterDemand:
                 * pcr.min(
                     self.parameters.thickLow030150,
                     pcr.max(
-                        self.maxRootDepth
+                        self.rootDepth
                         - self.parameters.thickUpp000005
                         - self.parameters.thickUpp005030,
                         0.0,
@@ -293,7 +288,7 @@ class IrrigationWaterDemand:
                 )
             )
 
-        return readAvlWater
+        return avlWaterAboveWilt
 
     def update(self, meteo, landSurface, groundwater, routing, currTimeStep):
 
@@ -301,10 +296,7 @@ class IrrigationWaterDemand:
         self.cropKC = landSurface.landCoverObj[self.name].cropKC
         self.topWaterLayer = landSurface.landCoverObj[self.name].topWaterLayer
 
-        # water capacity within the root zone with the yearly land cover parameters
-        if currTimeStep.timeStepPCR == 1 or currTimeStep.doy == 1:
-            self.maxRootDepth = landSurface.landCoverObj[self.name].maxRootDepth
-            self.calculateTotAvlWaterCapacityInRootZone()
+        self.rootDepth = landSurface.landCoverObj[self.name].rootDepth
 
         # soil states from landSurface.landCoverObj
         if self.numberOfLayers == 2:
@@ -316,7 +308,11 @@ class IrrigationWaterDemand:
             self.storUpp005030 = landSurface.landCoverObj[self.name].storUpp005030
             self.storLow030150 = landSurface.landCoverObj[self.name].storLow030150
 
-        self.readAvlWater = self.get_readily_available_water_within_the_root_zone()
+        # water capacity within the root zone (sets self.totAvlWater)
+        self.calculateTotAvlWaterCapacityInRootZone()
+        self.avlWaterAboveWilt = (
+            self.get_available_water_above_wilting_within_the_root_zone()
+        )
 
         # more variables from landSurface.landCoverObj
         self.netLqWaterToSoil = landSurface.landCoverObj[self.name].netLqWaterToSoil
@@ -350,20 +346,14 @@ class IrrigationWaterDemand:
                 ),
             )
 
-            # irrigation demand to fill totAvlWater (maintaining field capacity), corrected
-            # for rooting depth with the crop coefficient as a proxy
-            self.irrigation_factor = pcr.ifthenelse(
-                self.cropKC > 0.0, pcr.min(1.0, self.cropKC / 1.0), 0.0
-            )
-
+            # irrigation demand to fill totAvlWater (maintaining field capacity)
             self.irrGrossDemand = pcr.ifthenelse(
                 self.cropKC > 0.20,
                 pcr.ifthenelse(
-                    self.readAvlWater
-                    < (1.0 - adjDeplFactor) * self.irrigation_factor * self.totAvlWater,
+                    self.avlWaterAboveWilt < (1.0 - adjDeplFactor) * self.totAvlWater,
                     pcr.max(
                         0.0,
-                        self.totAvlWater * self.irrigation_factor - self.readAvlWater,
+                        self.totAvlWater - self.avlWaterAboveWilt,
                     ),
                     0.0,
                 ),

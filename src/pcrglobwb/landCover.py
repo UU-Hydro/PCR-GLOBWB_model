@@ -953,6 +953,9 @@ class LandCover:
         )
         self.cropKC = pcr.max(cropKC, self.minCropKC)
 
+        # root depth, with the crop coefficient as a proxy for root development
+        self.rootDepth = self.maxRootDepth * pcr.min(1.0, self.cropKC)
+
         # interception capacity and cover fraction
         interceptCap = pcr.scalar(self.minInterceptCap)
         coverFraction = pcr.scalar(1.0)
@@ -1524,23 +1527,6 @@ class LandCover:
             )
             self.gradientUppLow = pcr.cover(self.gradientUppLow, 0.0)
 
-            # readily available water in the root zone (upper soil layers); Edwin uses the soil thicknesses
-            # thickUpp and thickLow instead of storCapUpp and storCapLow (supported by Rens)
-            self.readAvlWater = (
-                pcr.max(0.0, self.effSatUpp - self.parameters.effSatAtWiltPointUpp)
-            ) * (
-                self.parameters.satVolMoistContUpp - self.parameters.resVolMoistContUpp
-            ) * pcr.min(
-                self.parameters.thickUpp, self.maxRootDepth
-            ) + (
-                pcr.max(0.0, self.effSatLow - self.parameters.effSatAtWiltPointLow)
-            ) * (
-                self.parameters.satVolMoistContLow - self.parameters.resVolMoistContLow
-            ) * pcr.min(
-                self.parameters.thickLow,
-                pcr.max(self.maxRootDepth - self.parameters.thickUpp, 0.0),
-            )
-
         if self.numberOfLayers == 3:
 
             # initial total soil water storage
@@ -1643,48 +1629,6 @@ class LandCover:
                 * (self.matricSuctionUpp005030 - self.matricSuctionLow030150)
                 / (self.parameters.thickUpp005030 + self.parameters.thickLow030150)
                 - 1.0,
-            )
-
-            # readily available water in the root zone (upper soil layers)
-            self.readAvlWater = (
-                pcr.max(
-                    0.0,
-                    self.effSatUpp000005 - self.parameters.effSatAtWiltPointUpp000005,
-                )
-                * (
-                    self.parameters.satVolMoistContUpp000005
-                    - self.parameters.resVolMoistContUpp000005
-                )
-                * pcr.min(self.parameters.thickUpp000005, self.maxRootDepth)
-                + pcr.max(
-                    0.0,
-                    self.effSatUpp005030 - self.parameters.effSatAtWiltPointUpp005030,
-                )
-                * (
-                    self.parameters.satVolMoistContUpp005030
-                    - self.parameters.resVolMoistContUpp005030
-                )
-                * pcr.min(
-                    self.parameters.thickUpp005030,
-                    pcr.max(0.0, self.maxRootDepth - self.parameters.thickUpp000005),
-                )
-                + pcr.max(
-                    0.0,
-                    self.effSatLow030150 - self.parameters.effSatAtWiltPointLow030150,
-                )
-                * (
-                    self.parameters.satVolMoistContLow030150
-                    - self.parameters.resVolMoistContLow030150
-                )
-                * pcr.min(
-                    self.parameters.thickLow030150,
-                    pcr.max(
-                        self.maxRootDepth
-                        - self.parameters.thickUpp000005
-                        - self.parameters.thickUpp005030,
-                        0.0,
-                    ),
-                )
             )
 
         # RvB: initialize satAreaFrac
