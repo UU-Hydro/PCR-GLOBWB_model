@@ -650,6 +650,42 @@ class WaterManagement:
 
         return allocated_demand_per_sector
 
+    def source_sectoral_demands(
+        self,
+        remaining_gross_sectoral_water_demands,
+        irrigation_livestock_demand,
+        industrial_domestic_demand,
+    ):
+
+        remainingIrrigationLivestock = pcr.scalar(0.0)
+        remainingIndustrialDomestic = pcr.scalar(0.0)
+        for sector_name in remaining_gross_sectoral_water_demands:
+            if sector_name in ["irrigation", "livestock"]:
+                remainingIrrigationLivestock += remaining_gross_sectoral_water_demands[
+                    sector_name
+                ]
+            else:
+                remainingIndustrialDomestic += remaining_gross_sectoral_water_demands[
+                    sector_name
+                ]
+
+        # scale the remaining sectoral demands to the demands that the source was asked to supply
+        sectoral_demands = {}
+        for sector_name in remaining_gross_sectoral_water_demands:
+            if sector_name in ["irrigation", "livestock"]:
+                fraction = vos.getValDivZero(
+                    irrigation_livestock_demand, remainingIrrigationLivestock
+                )
+            else:
+                fraction = vos.getValDivZero(
+                    industrial_domestic_demand, remainingIndustrialDomestic
+                )
+            sectoral_demands[sector_name] = (
+                remaining_gross_sectoral_water_demands[sector_name] * fraction
+            )
+
+        return sectoral_demands
+
     def allocate_withdrawal_to_each_sector(
         self,
         totalVolCellWaterAbstraction,
@@ -897,6 +933,8 @@ class WaterManagement:
         # surface water as the first priority
         if self.surfaceWaterPiority:
             surface_water_demand = remainingTotalDemand
+            correctedRemainingIrrigationLivestock = remainingIrrigationLivestock
+            correctedRemainingIndustrialDomestic = remainingIndustrialDomestic
 
         # TODO: incorporate Rens's environmental flow concept; this may affect the surface water demand estimate
 
@@ -931,8 +969,13 @@ class WaterManagement:
         self.allocated_demand_per_sector["surface_water"] = (
             self.allocate_satisfied_demand_to_each_sector(
                 totalVolWaterAllocation=volSurfaceWaterAllocation,
-                sectoral_remaining_demand_volume=remaining_gross_sectoral_water_demands,
-                total_remaining_demand_volume=remainingTotalDemand,
+                sectoral_remaining_demand_volume=self.source_sectoral_demands(
+                    remaining_gross_sectoral_water_demands,
+                    correctedRemainingIrrigationLivestock,
+                    correctedRemainingIndustrialDomestic,
+                ),
+                total_remaining_demand_volume=correctedRemainingIrrigationLivestock
+                + correctedRemainingIndustrialDomestic,
             )
         )
 
@@ -1178,8 +1221,12 @@ class WaterManagement:
         self.allocated_demand_per_sector["renewable_groundwater"] = (
             self.allocate_satisfied_demand_to_each_sector(
                 totalVolWaterAllocation=volRenewGroundwaterAllocation,
-                sectoral_remaining_demand_volume=remaining_gross_sectoral_water_demands,
-                total_remaining_demand_volume=remainingTotalDemand,
+                sectoral_remaining_demand_volume=self.source_sectoral_demands(
+                    remaining_gross_sectoral_water_demands,
+                    irrigationLivestockGroundwaterDemand,
+                    remainingIndustrialDomestic,
+                ),
+                total_remaining_demand_volume=groundwater_demand_estimate,
             )
         )
 
@@ -1240,13 +1287,22 @@ class WaterManagement:
             # remaining water demand per sector (m3/day), not limited by potFossilGroundwaterAbstract
             remainingDomestic = remaining_gross_sectoral_water_demands["domestic"]
             remainingIndustry = remaining_gross_sectoral_water_demands["industry"]
+            remainingManufacture = remaining_gross_sectoral_water_demands["manufacture"]
+            remainingThermoelectric = remaining_gross_sectoral_water_demands[
+                "thermoelectric"
+            ]
             remainingLivestock = remaining_gross_sectoral_water_demands["livestock"]
             # irrigation (excluding livestock)
             remainingIrrigation = remaining_gross_sectoral_water_demands["irrigation"]
 
             remainingIrrigationLivestock = remainingIrrigation + remainingLivestock
             # industrial and domestic (excluding livestock)
-            remainingIndustrialDomestic = remainingIndustry + remainingDomestic
+            remainingIndustrialDomestic = (
+                remainingIndustry
+                + remainingDomestic
+                + remainingManufacture
+                + remainingThermoelectric
+            )
             remainingTotalDemand = (
                 remainingIrrigationLivestock + remainingIndustrialDomestic
             )
@@ -1508,8 +1564,12 @@ class WaterManagement:
         self.allocated_demand_per_sector["nonrenewable_groundwater"] = (
             self.allocate_satisfied_demand_to_each_sector(
                 totalVolWaterAllocation=volFossilGroundwaterAllocation,
-                sectoral_remaining_demand_volume=remaining_gross_sectoral_water_demands,
-                total_remaining_demand_volume=remainingTotalDemand,
+                sectoral_remaining_demand_volume=self.source_sectoral_demands(
+                    remaining_gross_sectoral_water_demands,
+                    correctedRemainingIrrigationLivestock,
+                    correctedRemainingIndustrialDomestic,
+                ),
+                total_remaining_demand_volume=correctedRemainingTotalDemand,
             )
         )
 
