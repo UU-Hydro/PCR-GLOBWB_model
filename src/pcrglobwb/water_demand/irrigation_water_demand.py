@@ -29,6 +29,7 @@ class IrrigationWaterDemand:
         )
 
         self.name = self.iniItemsIrrLC["name"]
+        self.irrigationType = landCoverObject.irrigationType
 
         # 'static' parameters (mainly soil and topography)
         self.parameters = landCoverObject.parameters
@@ -128,7 +129,7 @@ class IrrigationWaterDemand:
 
         if self.numberOfLayers == 2:
             # Edwin uses the soil thicknesses thickUpp and thickLow instead of storCapUpp and storCapLow
-            self.totAvlWater = (
+            totAvlWater = (
                 pcr.max(
                     0.0,
                     self.parameters.effSatAtFieldCapUpp
@@ -151,13 +152,13 @@ class IrrigationWaterDemand:
                 pcr.max(self.rootDepth - self.parameters.thickUpp, 0.0),
             )
             # (supported by Rens)
-            self.totAvlWater = pcr.min(
-                self.totAvlWater,
+            totAvlWater = pcr.min(
+                totAvlWater,
                 self.parameters.storCapUpp + self.parameters.storCapLow,
             )
 
         if self.numberOfLayers == 3:
-            self.totAvlWater = (
+            totAvlWater = (
                 pcr.max(
                     0.0,
                     self.parameters.effSatAtFieldCapUpp000005
@@ -200,12 +201,14 @@ class IrrigationWaterDemand:
                     ),
                 )
             )
-            self.totAvlWater = pcr.min(
-                self.totAvlWater,
+            totAvlWater = pcr.min(
+                totAvlWater,
                 self.parameters.storCapUpp000005
                 + self.parameters.storCapUpp005030
                 + self.parameters.storCapLow030150,
             )
+
+        return totAvlWater
 
     def get_available_water_above_wilting_within_the_root_zone(self):
 
@@ -294,6 +297,7 @@ class IrrigationWaterDemand:
 
         # variables from landSurface.landCoverObj
         self.cropKC = landSurface.landCoverObj[self.name].cropKC
+        self.minCropKC = landSurface.landCoverObj[self.name].minCropKC
         self.topWaterLayer = landSurface.landCoverObj[self.name].topWaterLayer
 
         self.rootDepth = landSurface.landCoverObj[self.name].rootDepth
@@ -308,8 +312,8 @@ class IrrigationWaterDemand:
             self.storUpp005030 = landSurface.landCoverObj[self.name].storUpp005030
             self.storLow030150 = landSurface.landCoverObj[self.name].storLow030150
 
-        # water capacity within the root zone (sets self.totAvlWater)
-        self.calculateTotAvlWaterCapacityInRootZone()
+        # water capacity within the root zone
+        self.totAvlWater = self.calculateTotAvlWaterCapacityInRootZone()
         self.avlWaterAboveWilt = (
             self.get_available_water_above_wilting_within_the_root_zone()
         )
@@ -325,7 +329,7 @@ class IrrigationWaterDemand:
 
         # irrigation water demand (m/day) for paddy and non-paddy fields
         self.irrGrossDemand = pcr.scalar(0.0)
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             # function of cropKC (evaporation and transpiration) and topWaterLayer (water in the field)
             self.irrGrossDemand = pcr.ifthenelse(
                 self.cropKC > 0.75,
@@ -333,11 +337,7 @@ class IrrigationWaterDemand:
                 0.0,
             )
 
-        if (
-            self.name == "irrNonPaddy"
-            or self.name == "irr_non_paddy"
-            or self.name == "irr_non_paddy_crops"
-        ) and self.includeIrrigation:
+        if self.irrigationType == "irrNonPaddy" and self.includeIrrigation:
             # original formula from Allen et al. (1998); see http://www.fao.org/docrep/x0490e/x0490e0e.html
             adjDeplFactor = pcr.max(
                 0.1,
@@ -348,7 +348,7 @@ class IrrigationWaterDemand:
 
             # irrigation demand to fill totAvlWater (maintaining field capacity)
             self.irrGrossDemand = pcr.ifthenelse(
-                self.cropKC > 0.20,
+                self.cropKC > self.minCropKC,
                 pcr.ifthenelse(
                     self.avlWaterAboveWilt < (1.0 - adjDeplFactor) * self.totAvlWater,
                     pcr.max(
@@ -393,7 +393,7 @@ class IrrigationWaterDemand:
 
             # minimum demand to start irrigating (m/day); TODO: set in the ini file
             minimum_demand = 0.005
-            if self.name == "irrPaddy" or self.name == "irr_paddy":
+            if self.irrigationType == "irrPaddy":
                 minimum_demand = pcr.min(self.minTopWaterLayer, minimum_demand)
             self.irrGrossDemand = pcr.ifthenelse(
                 self.irrGrossDemand > minimum_demand, self.irrGrossDemand, 0.0
@@ -401,7 +401,7 @@ class IrrigationWaterDemand:
 
             # maximum demand (m/day); TODO: set in the ini file
             maximum_demand = 0.025
-            if self.name == "irrPaddy" or self.name == "irr_paddy":
+            if self.irrigationType == "irrPaddy":
                 maximum_demand = pcr.min(self.minTopWaterLayer, maximum_demand)
             self.irrGrossDemand = pcr.min(maximum_demand, self.irrGrossDemand)
 
@@ -417,11 +417,7 @@ class IrrigationWaterDemand:
         self.totalPotentialMaximumIrrGrossDemandPaddy = 0.0
         self.totalPotentialMaximumIrrGrossDemandNonPaddy = 0.0
 
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             self.totalPotentialMaximumIrrGrossDemandPaddy = self.irrGrossDemand
-        if (
-            self.name == "irrNonPaddy"
-            or self.name == "irr_non_paddy"
-            or self.name == "irr_non_paddy_crops"
-        ):
+        if self.irrigationType == "irrNonPaddy":
             self.totalPotentialMaximumIrrGrossDemandNonPaddy = self.irrGrossDemand

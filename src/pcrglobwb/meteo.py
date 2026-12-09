@@ -177,6 +177,7 @@ class Meteo:
             "air_temperature_max",
             "air_temperature_min",
             "dewpoint_temperature_avg",
+            "vapour_pressure",
         ]
 
         # RvB (13 Jul 2016): conversion constants and factors and variable names for easier use of netCDF
@@ -608,20 +609,22 @@ class Meteo:
             logger.info("Calculating reference potential evaporation (Penman-Monteith)")
 
             # actual vapour pressure (Pa) from relative humidity (rh = e / e_sat)
-            vapourPressure = None
-            if self.relative_humidity is not None:
+            if self.vapour_pressure is None and self.relative_humidity is not None:
                 logger.info("Estimating vapour pressure from humidity and temperature")
                 saturatedVapourPressure = penman_monteith.getSaturatedVapourPressure(
                     self.temperature
                 )
-                vapourPressure = self.relative_humidity * saturatedVapourPressure
+                self.vapour_pressure = self.relative_humidity * saturatedVapourPressure
 
             # actual vapour pressure (Pa) from the dew point temperature
-            if vapourPressure is None and self.dewpoint_temperature_avg is not None:
+            if (
+                self.vapour_pressure is None
+                and self.dewpoint_temperature_avg is not None
+            ):
                 logger.info(
                     "Estimating actual vapour pressure based on dew point temperature."
                 )
-                vapourPressure = penman_monteith.getSaturatedVapourPressure(
+                self.vapour_pressure = penman_monteith.getSaturatedVapourPressure(
                     self.dewpoint_temperature_avg
                 )
 
@@ -816,7 +819,7 @@ class Meteo:
                 # net outgoing longwave radiation (W.m-2), FAO-56 Eq. 39
                 self.net_longwave_radiation = penman_monteith.getLongWaveRadiation(
                     self.temperature,
-                    vapourPressure,
+                    self.vapour_pressure,
                     fractionShortWaveRadiation,
                     self.relative_humidity,
                 )
@@ -835,7 +838,7 @@ class Meteo:
                 airTemperature=self.temperature,
                 windSpeed=self.wind_speed_10m,
                 atmosphericPressure=self.atmospheric_pressure,
-                unsatVapPressure=vapourPressure,
+                unsatVapPressure=self.vapour_pressure,
                 relativeHumidity=self.relative_humidity,
                 timeStepLength=86400,
             )
