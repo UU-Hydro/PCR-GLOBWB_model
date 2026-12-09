@@ -768,27 +768,29 @@ class LandCover:
 
             self.effSatAt50 = pcr.ifthenelse(
                 denominator > 0.0,
-                self.parameters.storCapUpp000005
-                * self.adjRootFrUpp000005
-                * (
-                    self.parameters.matricSuction50
-                    / self.parameters.airEntryValueUpp000005
+                (
+                    self.parameters.storCapUpp000005
+                    * self.adjRootFrUpp000005
+                    * (
+                        self.parameters.matricSuction50
+                        / self.parameters.airEntryValueUpp000005
+                    )
+                    ** (-1.0 / self.parameters.poreSizeBetaUpp000005)
+                    + self.parameters.storCapUpp005030
+                    * self.adjRootFrUpp005030
+                    * (
+                        self.parameters.matricSuction50
+                        / self.parameters.airEntryValueUpp005030
+                    )
+                    ** (-1.0 / self.parameters.poreSizeBetaUpp005030)
+                    + self.parameters.storCapLow030150
+                    * self.adjRootFrLow030150
+                    * (
+                        self.parameters.matricSuction50
+                        / self.parameters.airEntryValueLow030150
+                    )
+                    ** (-1.0 / self.parameters.poreSizeBetaLow030150)
                 )
-                ** (-1.0 / self.parameters.poreSizeBetaUpp000005)
-                + self.parameters.storCapUpp005030
-                * self.adjRootFrUpp005030
-                * (
-                    self.parameters.matricSuction50
-                    / self.parameters.airEntryValueUpp000005
-                )
-                ** (-1.0 / self.parameters.poreSizeBetaUpp000005)
-                + self.parameters.storCapLow030150
-                * self.adjRootFrLow030150
-                * (
-                    self.parameters.matricSuction50
-                    / self.parameters.airEntryValueLow030150
-                )
-                ** (-1.0 / self.parameters.poreSizeBetaLow030150)
                 / (
                     self.parameters.storCapUpp000005 * self.adjRootFrUpp000005
                     + self.parameters.storCapUpp005030 * self.adjRootFrUpp005030
@@ -1061,7 +1063,7 @@ class LandCover:
             self.satDegTotal = pcr.ifthen(
                 self.landmask,
                 vos.getValDivZero(
-                    self.storUpp000005 + self.storUpp005030 + self.satDegLow030150,
+                    self.storUpp000005 + self.storUpp005030 + self.storLow030150,
                     self.parameters.storCapUpp000005
                     + self.parameters.storCapUpp005030
                     + self.parameters.storCapLow030150,
@@ -1664,7 +1666,7 @@ class LandCover:
                 )
                 * pcr.min(
                     self.parameters.thickUpp005030,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp000005),
+                    pcr.max(0.0, self.maxRootDepth - self.parameters.thickUpp000005),
                 )
                 + pcr.max(
                     0.0,
@@ -1676,7 +1678,12 @@ class LandCover:
                 )
                 * pcr.min(
                     self.parameters.thickLow030150,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp005030, 0.0),
+                    pcr.max(
+                        self.maxRootDepth
+                        - self.parameters.thickUpp000005
+                        - self.parameters.thickUpp005030,
+                        0.0,
+                    ),
                 )
             )
 

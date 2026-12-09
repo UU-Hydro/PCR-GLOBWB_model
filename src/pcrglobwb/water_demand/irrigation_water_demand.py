@@ -184,7 +184,7 @@ class IrrigationWaterDemand:
                 )
                 * pcr.min(
                     self.parameters.thickUpp005030,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp000005),
+                    pcr.max(0.0, self.maxRootDepth - self.parameters.thickUpp000005),
                 )
                 + pcr.max(
                     0.0,
@@ -197,7 +197,12 @@ class IrrigationWaterDemand:
                 )
                 * pcr.min(
                     self.parameters.thickLow030150,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp005030, 0.0),
+                    pcr.max(
+                        self.maxRootDepth
+                        - self.parameters.thickUpp000005
+                        - self.parameters.thickUpp005030,
+                        0.0,
+                    ),
                 )
             )
             self.totAvlWater = pcr.min(
@@ -267,7 +272,7 @@ class IrrigationWaterDemand:
                 )
                 * pcr.min(
                     self.parameters.thickUpp005030,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp000005),
+                    pcr.max(0.0, self.maxRootDepth - self.parameters.thickUpp000005),
                 )
                 + pcr.max(
                     0.0,
@@ -279,7 +284,12 @@ class IrrigationWaterDemand:
                 )
                 * pcr.min(
                     self.parameters.thickLow030150,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp005030, 0.0),
+                    pcr.max(
+                        self.maxRootDepth
+                        - self.parameters.thickUpp000005
+                        - self.parameters.thickUpp005030,
+                        0.0,
+                    ),
                 )
             )
 
