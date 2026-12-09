@@ -1284,6 +1284,8 @@ class WaterManagement:
             0.0, self.potVolGroundwaterAbstract - volRenewGroundwaterAllocation
         )
 
+        fossilGroundwaterAllocationZones = self.allocationSegmentsForGroundwaterSource
+
         # with limitAbstraction, there is no fossil groundwater abstraction
         if self.limitAbstraction:
             logger.debug("Fossil groundwater abstractions are NOT allowed")
@@ -1502,11 +1504,7 @@ class WaterManagement:
                 # fossil groundwater allocation (m3)
                 volFossilGroundwaterAllocation = volFossilGroundwaterAbstraction
                 volZoneFossilGroundwaterAbstraction = volFossilGroundwaterAbstraction
-                if self.using_allocationSegmentsForGroundwaterSource:
-                    volZoneFossilGroundwaterAbstraction = pcr.areatotal(
-                        volFossilGroundwaterAbstraction,
-                        self.allocationSegmentsForGroundwaterSource,
-                    )
+                fossilGroundwaterAllocationZones = None
 
             if (
                 groundwater.limitFossilGroundwaterAbstraction
@@ -1602,7 +1600,7 @@ class WaterManagement:
                 cellAllocatedDemandPerSector=self.allocated_demand_per_sector[
                     "nonrenewable_groundwater"
                 ],
-                allocation_zones=self.allocationSegmentsForGroundwaterSource,
+                allocation_zones=fossilGroundwaterAllocationZones,
             )
         )
 
