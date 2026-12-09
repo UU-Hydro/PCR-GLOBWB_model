@@ -1028,7 +1028,7 @@ class WaterManagement:
             pcr.max(
                 0.0,
                 (1.0 - self.swAbstractionFractionDict["irrigation"])
-                * remainingIrrigationLivestock,
+                * self.volTotalIrrigationLivestockDemand,
             ),
         )
         groundwater_demand_estimate += irrigationLivestockGroundwaterDemand
