@@ -1287,6 +1287,12 @@ class WaterManagement:
         # with limitAbstraction, there is no fossil groundwater abstraction
         if self.limitAbstraction:
             logger.debug("Fossil groundwater abstractions are NOT allowed")
+            volFossilGroundwaterAbstraction = pcr.scalar(0.0)
+            volFossilGroundwaterAllocation = pcr.scalar(0.0)
+            volZoneFossilGroundwaterAbstraction = pcr.scalar(0.0)
+            correctedRemainingIrrigationLivestock = pcr.scalar(0.0)
+            correctedRemainingIndustrialDomestic = pcr.scalar(0.0)
+            correctedRemainingTotalDemand = pcr.scalar(0.0)
 
         # abstraction and allocation of fossil groundwater; TODO: skip this for runs without water use
 
@@ -1484,9 +1490,8 @@ class WaterManagement:
                 )
 
                 # fossil groundwater abstraction (m3)
-                self.fossilGroundwaterAbstrVol = self.potVolFossilGroundwaterAbstract
-                self.fossilGroundwaterAbstrVol = pcr.min(
-                    self.fossilGroundwaterAbstrVol,
+                volFossilGroundwaterAbstraction = pcr.min(
+                    self.potVolFossilGroundwaterAbstract,
                     pcr.max(
                         0.0,
                         self.maximumDailyGroundwaterAbstraction * self.cellArea
@@ -1495,7 +1500,13 @@ class WaterManagement:
                 )
 
                 # fossil groundwater allocation (m3)
-                self.fossilGroundwaterAllocVol = self.fossilGroundwaterAbstrVol
+                volFossilGroundwaterAllocation = volFossilGroundwaterAbstraction
+                volZoneFossilGroundwaterAbstraction = volFossilGroundwaterAbstraction
+                if self.using_allocationSegmentsForGroundwaterSource:
+                    volZoneFossilGroundwaterAbstraction = pcr.areatotal(
+                        volFossilGroundwaterAbstraction,
+                        self.allocationSegmentsForGroundwaterSource,
+                    )
 
             if (
                 groundwater.limitFossilGroundwaterAbstraction

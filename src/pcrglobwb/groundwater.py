@@ -92,8 +92,9 @@ class Groundwater:
         # option to limit fossil groundwater abstraction to the aquifer thickness
         self.limitFossilGroundwaterAbstraction = False
         if (
-            not self.using_qualloc
-            or iniItems.waterManagementOptions["limitFossilGroundWaterAbstraction"]
+            iniItems.waterManagementOptions.get(
+                "limitFossilGroundWaterAbstraction", "True"
+            )
             == "True"
         ):
             self.limitFossilGroundwaterAbstraction = True
