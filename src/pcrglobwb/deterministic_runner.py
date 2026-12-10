@@ -206,6 +206,12 @@ def main():
     dynamic_framework.setQuiet(True)
     dynamic_framework.run()
 
+    # skip the interpreter teardown, which intermittently segfaults with PCRASTER_NR_WORKER_THREADS set
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
+
 
 def write_effective_ini(config, filename):
     with open(config.iniFileName) as f:
