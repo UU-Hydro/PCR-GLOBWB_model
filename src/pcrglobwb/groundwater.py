@@ -92,8 +92,9 @@ class Groundwater:
         # option to limit fossil groundwater abstraction to the aquifer thickness
         self.limitFossilGroundwaterAbstraction = False
         if (
-            not self.using_qualloc
-            or iniItems.waterManagementOptions["limitFossilGroundWaterAbstraction"]
+            iniItems.waterManagementOptions.get(
+                "limitFossilGroundWaterAbstraction", "True"
+            )
             == "True"
         ):
             self.limitFossilGroundwaterAbstraction = True
@@ -766,9 +767,6 @@ class Groundwater:
             self.recessionCoeff * self.storGroundwater,
             baseflow,
         )
-        # the minimum is the linear reservoir value
-        min_baseflow = self.recessionCoeff * self.storGroundwater
-        baseflow = pcr.max(min_baseflow, baseflow)
         # make sure baseflow is always positive
         self.baseflow = pcr.max(0.0, pcr.min(self.storGroundwater, baseflow))
 

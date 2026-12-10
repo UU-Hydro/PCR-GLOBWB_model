@@ -50,7 +50,10 @@ class WaterManagement:
         self.prioritizeLocalSourceToMeetWaterDemand = True
         if (
             "prioritizeLocalSourceToMeetWaterDemand" in iniItems.waterManagementOptions
-            and iniItems.waterManagementOptions["pumpingCapacityNC"] == "False"
+            and iniItems.waterManagementOptions[
+                "prioritizeLocalSourceToMeetWaterDemand"
+            ]
+            == "False"
         ):
             self.prioritizeLocalSourceToMeetWaterDemand = False
             logger.info(
@@ -277,16 +280,9 @@ class WaterManagement:
             "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
             in iniItems.waterManagementOptions
         ):
-            if (
-                iniItems.waterManagementOptions[
-                    "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
-                ]
-                != "None"
-                or iniItems.waterManagementOptions[
-                    "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
-                ]
-                != "False"
-            ):
+            if iniItems.waterManagementOptions[
+                "maximumNonIrrigationSurfaceWaterAbstractionFractionData"
+            ] not in ["None", "False"]:
 
                 logger.info("Setting max sw source fraction for domestic/industrial")
                 self.maximumNonIrrigationSurfaceWaterAbstractionFractionData = pcr.min(
@@ -312,11 +308,7 @@ class WaterManagement:
                 iniItems.waterManagementOptions[
                     "predefinedNonIrrigationSurfaceWaterAbstractionFractionData"
                 ]
-                != "None"
-                or iniItems.waterManagementOptions[
-                    "predefinedNonIrrigationSurfaceWaterAbstractionFractionData"
-                ]
-                != "False"
+                not in ["None", "False"]
             )
         ):
 
@@ -533,6 +525,13 @@ class WaterManagement:
             + vol_gross_sectoral_water_demands["livestock"]
         )
 
+        # total demand of all sectors, not limited by available water (m3)
+        self.volTotalPotentialMaximumGrossDemand = pcr.scalar(0.0)
+        for sector_name in self.sector_names:
+            self.volTotalPotentialMaximumGrossDemand += (
+                vol_gross_sectoral_water_demands[sector_name]
+            )
+
         # remaining and satisfied gross sectoral water demands (m3)
         self.satisfied_gross_sectoral_water_demands = {}
         self.remaining_gross_sectoral_water_demands = {}
@@ -649,6 +648,42 @@ class WaterManagement:
             )
 
         return allocated_demand_per_sector
+
+    def source_sectoral_demands(
+        self,
+        remaining_gross_sectoral_water_demands,
+        irrigation_livestock_demand,
+        industrial_domestic_demand,
+    ):
+
+        remainingIrrigationLivestock = pcr.scalar(0.0)
+        remainingIndustrialDomestic = pcr.scalar(0.0)
+        for sector_name in remaining_gross_sectoral_water_demands:
+            if sector_name in ["irrigation", "livestock"]:
+                remainingIrrigationLivestock += remaining_gross_sectoral_water_demands[
+                    sector_name
+                ]
+            else:
+                remainingIndustrialDomestic += remaining_gross_sectoral_water_demands[
+                    sector_name
+                ]
+
+        # scale the remaining sectoral demands to the demands that the source was asked to supply
+        sectoral_demands = {}
+        for sector_name in remaining_gross_sectoral_water_demands:
+            if sector_name in ["irrigation", "livestock"]:
+                fraction = vos.getValDivZero(
+                    irrigation_livestock_demand, remainingIrrigationLivestock
+                )
+            else:
+                fraction = vos.getValDivZero(
+                    industrial_domestic_demand, remainingIndustrialDomestic
+                )
+            sectoral_demands[sector_name] = (
+                remaining_gross_sectoral_water_demands[sector_name] * fraction
+            )
+
+        return sectoral_demands
 
     def allocate_withdrawal_to_each_sector(
         self,
@@ -872,9 +907,12 @@ class WaterManagement:
                 groundwater.avgAllocation * self.cellArea,
             )
             - (1.0 - self.swAbstractionFractionDict["irrigation"])
-            * remainingIrrigationLivestock
+            * self.volTotalIrrigationLivestockDemand
             - (1.0 - swAbstractionFraction_industrial_domestic)
-            * remainingIndustrialDomestic,
+            * (
+                self.volTotalPotentialMaximumGrossDemand
+                - self.volTotalIrrigationLivestockDemand
+            ),
         )
 
         # total demand to allocate from surface water, limited by swAbstractionFractionDict and the
@@ -897,6 +935,8 @@ class WaterManagement:
         # surface water as the first priority
         if self.surfaceWaterPiority:
             surface_water_demand = remainingTotalDemand
+            correctedRemainingIrrigationLivestock = remainingIrrigationLivestock
+            correctedRemainingIndustrialDomestic = remainingIndustrialDomestic
 
         # TODO: incorporate Rens's environmental flow concept; this may affect the surface water demand estimate
 
@@ -931,8 +971,13 @@ class WaterManagement:
         self.allocated_demand_per_sector["surface_water"] = (
             self.allocate_satisfied_demand_to_each_sector(
                 totalVolWaterAllocation=volSurfaceWaterAllocation,
-                sectoral_remaining_demand_volume=remaining_gross_sectoral_water_demands,
-                total_remaining_demand_volume=remainingTotalDemand,
+                sectoral_remaining_demand_volume=self.source_sectoral_demands(
+                    remaining_gross_sectoral_water_demands,
+                    correctedRemainingIrrigationLivestock,
+                    correctedRemainingIndustrialDomestic,
+                ),
+                total_remaining_demand_volume=correctedRemainingIrrigationLivestock
+                + correctedRemainingIndustrialDomestic,
             )
         )
 
@@ -985,7 +1030,7 @@ class WaterManagement:
             pcr.max(
                 0.0,
                 (1.0 - self.swAbstractionFractionDict["irrigation"])
-                * remainingIrrigationLivestock,
+                * self.volTotalIrrigationLivestockDemand,
             ),
         )
         groundwater_demand_estimate += irrigationLivestockGroundwaterDemand
@@ -1113,7 +1158,7 @@ class WaterManagement:
             self.potVolGroundwaterAbstract = pcr.min(
                 self.potVolGroundwaterAbstract,
                 remainingPixelAnnualGroundwaterAbstractionLimit
-                + pcr.max(0.0, routing.avgBaseflow),
+                + pcr.max(0.0, routing.avgBaseflow * vos.secondsPerDay()),
             )
 
         else:
@@ -1130,10 +1175,6 @@ class WaterManagement:
         readAvlStorGroundwater = pcr.min(
             readAvlStorGroundwater,
             self.maximumDailyGroundwaterAbstraction * self.cellArea,
-        )
-        # ignore groundwater storage in non-productive aquifers
-        readAvlStorGroundwater = pcr.ifthenelse(
-            groundwater.productive_aquifer, readAvlStorGroundwater, 0.0
         )
         # in non-productive aquifers, limit readAvlStorGroundwater to the current recharge (baseflow)
         readAvlStorGroundwater = pcr.ifthenelse(
@@ -1178,8 +1219,12 @@ class WaterManagement:
         self.allocated_demand_per_sector["renewable_groundwater"] = (
             self.allocate_satisfied_demand_to_each_sector(
                 totalVolWaterAllocation=volRenewGroundwaterAllocation,
-                sectoral_remaining_demand_volume=remaining_gross_sectoral_water_demands,
-                total_remaining_demand_volume=remainingTotalDemand,
+                sectoral_remaining_demand_volume=self.source_sectoral_demands(
+                    remaining_gross_sectoral_water_demands,
+                    irrigationLivestockGroundwaterDemand,
+                    remainingIndustrialDomestic,
+                ),
+                total_remaining_demand_volume=groundwater_demand_estimate,
             )
         )
 
@@ -1227,9 +1272,17 @@ class WaterManagement:
             0.0, self.potVolGroundwaterAbstract - volRenewGroundwaterAllocation
         )
 
+        fossilGroundwaterAllocationZones = self.allocationSegmentsForGroundwaterSource
+
         # with limitAbstraction, there is no fossil groundwater abstraction
         if self.limitAbstraction:
             logger.debug("Fossil groundwater abstractions are NOT allowed")
+            volFossilGroundwaterAbstraction = pcr.scalar(0.0)
+            volFossilGroundwaterAllocation = pcr.scalar(0.0)
+            volZoneFossilGroundwaterAbstraction = pcr.scalar(0.0)
+            correctedRemainingIrrigationLivestock = pcr.scalar(0.0)
+            correctedRemainingIndustrialDomestic = pcr.scalar(0.0)
+            correctedRemainingTotalDemand = pcr.scalar(0.0)
 
         # abstraction and allocation of fossil groundwater; TODO: skip this for runs without water use
 
@@ -1240,13 +1293,22 @@ class WaterManagement:
             # remaining water demand per sector (m3/day), not limited by potFossilGroundwaterAbstract
             remainingDomestic = remaining_gross_sectoral_water_demands["domestic"]
             remainingIndustry = remaining_gross_sectoral_water_demands["industry"]
+            remainingManufacture = remaining_gross_sectoral_water_demands["manufacture"]
+            remainingThermoelectric = remaining_gross_sectoral_water_demands[
+                "thermoelectric"
+            ]
             remainingLivestock = remaining_gross_sectoral_water_demands["livestock"]
             # irrigation (excluding livestock)
             remainingIrrigation = remaining_gross_sectoral_water_demands["irrigation"]
 
             remainingIrrigationLivestock = remainingIrrigation + remainingLivestock
             # industrial and domestic (excluding livestock)
-            remainingIndustrialDomestic = remainingIndustry + remainingDomestic
+            remainingIndustrialDomestic = (
+                remainingIndustry
+                + remainingDomestic
+                + remainingManufacture
+                + remainingThermoelectric
+            )
             remainingTotalDemand = (
                 remainingIrrigationLivestock + remainingIndustrialDomestic
             )
@@ -1418,9 +1480,8 @@ class WaterManagement:
                 )
 
                 # fossil groundwater abstraction (m3)
-                self.fossilGroundwaterAbstrVol = self.potVolFossilGroundwaterAbstract
-                self.fossilGroundwaterAbstrVol = pcr.min(
-                    self.fossilGroundwaterAbstrVol,
+                volFossilGroundwaterAbstraction = pcr.min(
+                    self.potVolFossilGroundwaterAbstract,
                     pcr.max(
                         0.0,
                         self.maximumDailyGroundwaterAbstraction * self.cellArea
@@ -1429,7 +1490,9 @@ class WaterManagement:
                 )
 
                 # fossil groundwater allocation (m3)
-                self.fossilGroundwaterAllocVol = self.fossilGroundwaterAbstrVol
+                volFossilGroundwaterAllocation = volFossilGroundwaterAbstraction
+                volZoneFossilGroundwaterAbstraction = volFossilGroundwaterAbstraction
+                fossilGroundwaterAllocationZones = None
 
             if (
                 groundwater.limitFossilGroundwaterAbstraction
@@ -1508,8 +1571,12 @@ class WaterManagement:
         self.allocated_demand_per_sector["nonrenewable_groundwater"] = (
             self.allocate_satisfied_demand_to_each_sector(
                 totalVolWaterAllocation=volFossilGroundwaterAllocation,
-                sectoral_remaining_demand_volume=remaining_gross_sectoral_water_demands,
-                total_remaining_demand_volume=remainingTotalDemand,
+                sectoral_remaining_demand_volume=self.source_sectoral_demands(
+                    remaining_gross_sectoral_water_demands,
+                    correctedRemainingIrrigationLivestock,
+                    correctedRemainingIndustrialDomestic,
+                ),
+                total_remaining_demand_volume=correctedRemainingTotalDemand,
             )
         )
 
@@ -1521,7 +1588,7 @@ class WaterManagement:
                 cellAllocatedDemandPerSector=self.allocated_demand_per_sector[
                     "nonrenewable_groundwater"
                 ],
-                allocation_zones=self.allocationSegmentsForGroundwaterSource,
+                allocation_zones=fossilGroundwaterAllocationZones,
             )
         )
 

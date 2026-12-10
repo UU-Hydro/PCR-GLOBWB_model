@@ -536,34 +536,7 @@ class LandSurface:
                 )
 
             # correct the land cover fractions
-            total_fractions = pcr.scalar(0.0)
-            for coverType in self.coverTypes:
-                total_fractions += self.landCoverObj[coverType].previousFracVegCover
-
-            if "grassland" in self.landCoverObj:
-                self.landCoverObj["grassland"].previousFracVegCover = pcr.ifthenelse(
-                    total_fractions > 0.1,
-                    self.landCoverObj["grassland"].previousFracVegCover,
-                    1.0,
-                )
-
-            if "short_natural" in self.landCoverObj:
-                self.landCoverObj["short_natural"].previousFracVegCover = (
-                    pcr.ifthenelse(
-                        total_fractions > 0.1,
-                        self.landCoverObj["short_natural"].previousFracVegCover,
-                        1.0,
-                    )
-                )
-
-            total_fractions = pcr.scalar(0.0)
-            for coverType in self.coverTypes:
-                total_fractions += self.landCoverObj[coverType].previousFracVegCover
-
-            for coverType in self.coverTypes:
-                self.landCoverObj[coverType].previousFracVegCover = (
-                    self.landCoverObj[coverType].previousFracVegCover / total_fractions
-                )
+            self.correct_land_cover_fractions("previousFracVegCover")
 
             consider_previous_year_land_cover_fraction = True
 
@@ -583,34 +556,7 @@ class LandSurface:
                 )
 
             # correct the land cover fractions
-            total_fractions = pcr.scalar(0.0)
-            for coverType in self.coverTypes:
-                total_fractions += self.landCoverObj[coverType].previousFracVegCover
-
-            if "grassland" in self.landCoverObj:
-                self.landCoverObj["grassland"].previousFracVegCover = pcr.ifthenelse(
-                    total_fractions > 0.1,
-                    self.landCoverObj["grassland"].previousFracVegCover,
-                    1.0,
-                )
-
-            if "short_natural" in self.landCoverObj:
-                self.landCoverObj["short_natural"].previousFracVegCover = (
-                    pcr.ifthenelse(
-                        total_fractions > 0.1,
-                        self.landCoverObj["short_natural"].previousFracVegCover,
-                        1.0,
-                    )
-                )
-
-            total_fractions = pcr.scalar(0.0)
-            for coverType in self.coverTypes:
-                total_fractions += self.landCoverObj[coverType].previousFracVegCover
-
-            for coverType in self.coverTypes:
-                self.landCoverObj[coverType].previousFracVegCover = (
-                    self.landCoverObj[coverType].previousFracVegCover / total_fractions
-                )
+            self.correct_land_cover_fractions("previousFracVegCover")
 
         # initial conditions: first set all aggregated main states to zero, then initialize them per land cover type
         for var in self.mainStates:
@@ -1014,6 +960,29 @@ class LandSurface:
 
         return capRiseFrac
 
+    def correct_land_cover_fractions(self, fraction_name):
+        # with (almost) no land cover, the cell becomes grassland or short_natural; then the fractions are scaled to sum to one
+        total_fractions = pcr.scalar(0.0)
+        for coverType in self.coverTypes:
+            total_fractions += vars(self.landCoverObj[coverType])[fraction_name]
+
+        for coverType in ["grassland", "short_natural"]:
+            if coverType in self.landCoverObj:
+                vars(self.landCoverObj[coverType])[fraction_name] = pcr.ifthenelse(
+                    total_fractions > 0.1,
+                    vars(self.landCoverObj[coverType])[fraction_name],
+                    1.0,
+                )
+
+        total_fractions = pcr.scalar(0.0)
+        for coverType in self.coverTypes:
+            total_fractions += vars(self.landCoverObj[coverType])[fraction_name]
+
+        for coverType in self.coverTypes:
+            vars(self.landCoverObj[coverType])[fraction_name] = (
+                vars(self.landCoverObj[coverType])[fraction_name] / total_fractions
+            )
+
     def scaleDynamicIrrigation(self, yearInInteger):
         # update fracVegCover for historical irrigation areas (yearly)
 
@@ -1099,6 +1068,21 @@ class LandSurface:
         for coverType in self.coverTypes:
             logger.info(f"Setting land cover parameters: {coverType}")
             self.landCoverObj[coverType].set_land_cover_parameters(currTimeStep)
+
+        # correct the yearly land cover fractions
+        if not self.noAnnualChangesInLandCoverParameter and (
+            currTimeStep.timeStepPCR == 1 or currTimeStep.doy == 1
+        ):
+            self.correct_land_cover_fractions("fracVegCover")
+
+        # land cover fractions with the historical irrigation areas of the current year
+        if (
+            self.dynamicIrrigationArea
+            and self.includeIrrigation
+            and (currTimeStep.timeStepPCR == 1 or currTimeStep.doy == 1)
+            and not self.noLandCoverFractionCorrection
+        ):
+            self.scaleDynamicIrrigation(currTimeStep.year)
 
         # transfer states between land cover types due to dynamic irrigation areas (expansion/reduction);
         # done at the start of each year, including the first time step
@@ -1587,18 +1571,20 @@ class LandSurface:
             0.0, self.totalPotentialGrossDemand - self.irrGrossDemand
         )
 
-        # total fraction of irrigated areas within the cell
-        total_cell_fraction_of_irrigated_areas = pcr.ifthen(
-            self.landmask, pcr.scalar(0.0)
-        )
+        # irrigation demand per irrigation land cover type and in total, over the cell (m)
+        cell_irrigation_demand = {}
+        total_cell_irrigation_demand = pcr.ifthen(self.landmask, pcr.scalar(0.0))
         for coverType in self.coverTypes:
             if coverType.startswith("irr"):
-                total_cell_fraction_of_irrigated_areas = (
-                    total_cell_fraction_of_irrigated_areas
-                    + self.landCoverObj[coverType].fracVegCover
+                cell_irrigation_demand[coverType] = (
+                    self.water_demand.water_demand_irrigation[coverType].irrGrossDemand
+                    * self.landCoverObj[coverType].fracVegCover
+                )
+                total_cell_irrigation_demand = (
+                    total_cell_irrigation_demand + cell_irrigation_demand[coverType]
                 )
 
-        # distribute the allocated irrigation water
+        # distribute the allocated irrigation water proportional to the irrigation demand
         self.satisfied_irrigation_water_volume = {}
         self.satisfied_irrigation_water_height = {}
         for coverType in self.coverTypes:
@@ -1607,12 +1593,11 @@ class LandSurface:
             if coverType.startswith("irr"):
 
                 # (m3)
-                self.satisfied_irrigation_water_volume[coverType] = pcr.ifthenelse(
-                    total_cell_fraction_of_irrigated_areas > 0.0,
+                self.satisfied_irrigation_water_volume[coverType] = (
                     self.irrigationWaterWithdrawal
-                    * self.landCoverObj[coverType].fracVegCover
-                    / total_cell_fraction_of_irrigated_areas,
-                    pcr.scalar(0.0),
+                    * vos.getValDivZero(
+                        cell_irrigation_demand[coverType], total_cell_irrigation_demand
+                    )
                 )
 
                 # (m)
@@ -1734,10 +1719,9 @@ class LandSurface:
 
         # on the last day of the year, save the land cover fractions (used in the next time step)
         if (
-            self.dynamicIrrigationArea
-            and self.includeIrrigation
-            and currTimeStep.isLastDayOfYear
-        ):
+            (self.dynamicIrrigationArea and self.includeIrrigation)
+            or not self.noAnnualChangesInLandCoverParameter
+        ) and currTimeStep.isLastDayOfYear():
             for coverType in self.coverTypes:
                 self.landCoverObj[coverType].previousFracVegCover = self.landCoverObj[
                     coverType
@@ -1758,7 +1742,7 @@ class LandSurface:
                 self.landCoverObj[coverType].irrigationEfficiencyUsed = (
                     self.water_demand.water_demand_irrigation[
                         coverType
-                    ].irrigationEfficiency
+                    ].irrigationEfficiencyUsed
                 )
 
             self.landCoverObj[coverType].land_surface_hydrology_update_for_every_lc(

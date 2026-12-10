@@ -881,44 +881,38 @@ class Reporting:
                 self.routedintLivFC = self._model.routing.routedintLivFC
                 self.routedextLivFC = self._model.routing.routedextLivFC
 
-        # examples of reporting variables of certain land cover types (m/day, averaged over the cell area)
-        self.precipitation_at_irrigation = pcr.ifthen(
-            self._model.routing.landmask, pcr.spatial(pcr.scalar(0.0))
-        )
-        self.netLqWaterToSoil_at_irrigation = pcr.ifthen(
-            self._model.routing.landmask, pcr.spatial(pcr.scalar(0.0))
-        )
-        self.evaporation_from_irrigation = pcr.ifthen(
-            self._model.routing.landmask, pcr.spatial(pcr.scalar(0.0))
-        )
-        self.transpiration_from_irrigation = pcr.ifthen(
-            self._model.routing.landmask, pcr.spatial(pcr.scalar(0.0))
-        )
+        # examples of reporting variables of certain land cover types (m/day, averaged over the cell area),
+        # for all irrigated land cover types together and per irrigation type
+        irrigation_fluxes = {
+            f"{flux}_{name}": pcr.ifthen(
+                self._model.routing.landmask, pcr.spatial(pcr.scalar(0.0))
+            )
+            for flux in [
+                "precipitation_at",
+                "netLqWaterToSoil_at",
+                "evaporation_from",
+                "transpiration_from",
+                "irrigation_direct_loss",
+            ]
+            for name in ["irrigation", "irrPaddy", "irrNonPaddy"]
+        }
         if self._model.landSurface.includeIrrigation:
-            self.precipitation_at_irrigation = (
-                self._model.meteo.precipitation
-                * self._model.landSurface.landCoverObj["irrPaddy"].fracVegCover
-                + self._model.meteo.precipitation
-                * self._model.landSurface.landCoverObj["irrNonPaddy"].fracVegCover
-            )
-            self.netLqWaterToSoil_at_irrigation = (
-                self._model.landSurface.landCoverObj["irrPaddy"].netLqWaterToSoil
-                * self._model.landSurface.landCoverObj["irrPaddy"].fracVegCover
-                + self._model.landSurface.landCoverObj["irrNonPaddy"].netLqWaterToSoil
-                * self._model.landSurface.landCoverObj["irrNonPaddy"].fracVegCover
-            )
-            self.evaporation_from_irrigation = (
-                self._model.landSurface.landCoverObj["irrPaddy"].actualET
-                * self._model.landSurface.landCoverObj["irrPaddy"].fracVegCover
-                + self._model.landSurface.landCoverObj["irrNonPaddy"].actualET
-                * self._model.landSurface.landCoverObj["irrNonPaddy"].fracVegCover
-            )
-            self.transpiration_from_irrigation = (
-                self._model.landSurface.landCoverObj["irrPaddy"].actTranspiTotal
-                * self._model.landSurface.landCoverObj["irrPaddy"].fracVegCover
-                + self._model.landSurface.landCoverObj["irrNonPaddy"].actTranspiTotal
-                * self._model.landSurface.landCoverObj["irrNonPaddy"].fracVegCover
-            )
+            for land_cover in self._model.landSurface.landCoverObj.values():
+                if land_cover.irrigationType is None:
+                    continue
+                for name in ["irrigation", land_cover.irrigationType]:
+                    for flux, value in [
+                        ("precipitation_at", self._model.meteo.precipitation),
+                        ("netLqWaterToSoil_at", land_cover.netLqWaterToSoil),
+                        ("evaporation_from", land_cover.actualET),
+                        ("transpiration_from", land_cover.actTranspiTotal),
+                        ("irrigation_direct_loss", land_cover.irrigationDirectLoss),
+                    ]:
+                        irrigation_fluxes[f"{flux}_{name}"] = (
+                            irrigation_fluxes[f"{flux}_{name}"]
+                            + value * land_cover.fracVegCover
+                        )
+        vars(self).update(irrigation_fluxes)
 
         # total groundwater abstraction (m), assuming otherWaterSourceAbstraction is fossil groundwater abstraction
         self.totalGroundwaterAbstraction = (
@@ -983,6 +977,25 @@ class Reporting:
             self._model.landSurface.irrigationWaterWithdrawal
             / self._model.routing.cellArea,
         )
+
+        # water withdrawal per irrigation type (m/day)
+        irrigation_withdrawals = {
+            f"{name}WaterWithdrawal": pcr.ifthen(
+                self._model.routing.landmask, pcr.spatial(pcr.scalar(0.0))
+            )
+            for name in ["irrPaddy", "irrNonPaddy"]
+        }
+        for cover_type, land_cover in self._model.landSurface.landCoverObj.items():
+            if land_cover.irrigationType is not None:
+                name = f"{land_cover.irrigationType}WaterWithdrawal"
+                irrigation_withdrawals[name] = (
+                    irrigation_withdrawals[name]
+                    + self._model.landSurface.satisfied_irrigation_water_volume[
+                        cover_type
+                    ]
+                    / self._model.routing.cellArea
+                )
+        vars(self).update(irrigation_withdrawals)
 
         # gross demands of the domestic, industry, livestock, manufacturing and thermoelectric sectors (m/day)
         self.domesticGrossDemand = pcr.ifthen(

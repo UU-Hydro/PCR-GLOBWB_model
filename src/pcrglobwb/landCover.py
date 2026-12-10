@@ -40,6 +40,23 @@ class LandCover:
         if iniItems.waterDemandOptions["includeIrrigation"] == "True":
             self.includeIrrigation = True
 
+        self.irrigationType = None
+        if (
+            "irrigationType" in self.iniItemsLC
+            and self.iniItemsLC["irrigationType"] != "None"
+        ):
+            self.irrigationType = self.iniItemsLC["irrigationType"]
+
+        if self.irrigationType not in [None, "irrPaddy", "irrNonPaddy"]:
+            msg = f"irrigationType should be irrPaddy or irrNonPaddy, not {self.irrigationType}."
+            raise ValueError(msg)
+        if self.irrigationType is None and self.name.startswith("irr"):
+            msg = f"Landcover name starts with irr ({self.name}), but irrigationType is not specified."
+            raise ValueError(msg)
+        if self.irrigationType is not None and not self.name.startswith("irr"):
+            msg = f"Landcover name does not start with irr ({self.name}), but irrigationType is specified."
+            raise ValueError(msg)
+
         # irrigation efficiency map (-)
         self.irrigationEfficiency = irrigationEfficiency
 
@@ -83,6 +100,27 @@ class LandCover:
         self.debugWaterBalance = True
         if self.iniItemsLC["debugWaterBalance"] == "False":
             self.debugWaterBalance = False
+
+        # fraction of the irrigation losses, (1 - efficiency) x supplied irrigation water, that recharges the
+        # groundwater directly (irrigationDirectLoss); the rest is applied to the field (soil and paddy pond)
+        self.irrigationLossGroundwaterFraction = pcr.scalar(0.0)
+        if self.irrigationType == "irrNonPaddy":
+            self.irrigationLossGroundwaterFraction = pcr.scalar(1.0)
+        if (
+            "irrigationLossGroundwaterFraction" in self.iniItemsLC
+            and self.iniItemsLC["irrigationLossGroundwaterFraction"] != "None"
+        ):
+            self.irrigationLossGroundwaterFraction = pcr.max(
+                0.0,
+                pcr.min(
+                    1.0,
+                    vos.readPCRmapClone(
+                        self.iniItemsLC["irrigationLossGroundwaterFraction"],
+                        self.tmpDir,
+                        self.inputDir,
+                    ),
+                ),
+            )
 
         # improved Arno scheme: the "Original" work of van Beek et al. (2011) has no directRunoff reduction;
         # Rens van Beek introduced it later (20 April 2011) to maintain soil saturation; this is the
@@ -227,14 +265,14 @@ class LandCover:
 
         # additional parameters for irrigation areas (always fixed): cropDeplFactor (-), the crop
         # depletion factor during irrigation, needed for non-paddy irrigation areas
-        if self.iniItemsLC["name"].startswith("irr") and self.name != "irrPaddy":
+        if self.irrigationType == "irrNonPaddy":
             self.cropDeplFactor = vos.readPCRmapClone(
                 self.iniItemsLC["cropDeplFactor"],
                 self.tmpDir,
                 self.inputDir,
             )
         # infiltration/percolation losses of paddy fields
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             self.design_percolation_loss = self.estimate_paddy_infiltration_loss(
                 self.iniItemsLC
             )
@@ -615,7 +653,7 @@ class LandCover:
             "maxPercolationLoss" in iniPaddyOptions
             and iniPaddyOptions["maxPercolationLoss"] != "None"
         ):
-            min_percolation_loss = vos.readPCRmapClone(
+            max_percolation_loss = vos.readPCRmapClone(
                 iniPaddyOptions["maxPercolationLoss"],
                 self.tmpDir,
                 self.inputDir,
@@ -768,27 +806,29 @@ class LandCover:
 
             self.effSatAt50 = pcr.ifthenelse(
                 denominator > 0.0,
-                self.parameters.storCapUpp000005
-                * self.adjRootFrUpp000005
-                * (
-                    self.parameters.matricSuction50
-                    / self.parameters.airEntryValueUpp000005
+                (
+                    self.parameters.storCapUpp000005
+                    * self.adjRootFrUpp000005
+                    * (
+                        self.parameters.matricSuction50
+                        / self.parameters.airEntryValueUpp000005
+                    )
+                    ** (-1.0 / self.parameters.poreSizeBetaUpp000005)
+                    + self.parameters.storCapUpp005030
+                    * self.adjRootFrUpp005030
+                    * (
+                        self.parameters.matricSuction50
+                        / self.parameters.airEntryValueUpp005030
+                    )
+                    ** (-1.0 / self.parameters.poreSizeBetaUpp005030)
+                    + self.parameters.storCapLow030150
+                    * self.adjRootFrLow030150
+                    * (
+                        self.parameters.matricSuction50
+                        / self.parameters.airEntryValueLow030150
+                    )
+                    ** (-1.0 / self.parameters.poreSizeBetaLow030150)
                 )
-                ** (-1.0 / self.parameters.poreSizeBetaUpp000005)
-                + self.parameters.storCapUpp005030
-                * self.adjRootFrUpp005030
-                * (
-                    self.parameters.matricSuction50
-                    / self.parameters.airEntryValueUpp000005
-                )
-                ** (-1.0 / self.parameters.poreSizeBetaUpp000005)
-                + self.parameters.storCapLow030150
-                * self.adjRootFrLow030150
-                * (
-                    self.parameters.matricSuction50
-                    / self.parameters.airEntryValueLow030150
-                )
-                ** (-1.0 / self.parameters.poreSizeBetaLow030150)
                 / (
                     self.parameters.storCapUpp000005 * self.adjRootFrUpp000005
                     + self.parameters.storCapUpp005030 * self.adjRootFrUpp005030
@@ -951,6 +991,9 @@ class LandCover:
         )
         self.cropKC = pcr.max(cropKC, self.minCropKC)
 
+        # root depth, with the crop coefficient as a proxy for root development
+        self.rootDepth = self.maxRootDepth * pcr.min(1.0, self.cropKC)
+
         # interception capacity and cover fraction
         interceptCap = pcr.scalar(self.minInterceptCap)
         coverFraction = pcr.scalar(1.0)
@@ -1061,7 +1104,7 @@ class LandCover:
             self.satDegTotal = pcr.ifthen(
                 self.landmask,
                 vos.getValDivZero(
-                    self.storUpp000005 + self.storUpp005030 + self.satDegLow030150,
+                    self.storUpp000005 + self.storUpp005030 + self.storLow030150,
                     self.parameters.storCapUpp000005
                     + self.parameters.storCapUpp005030
                     + self.parameters.storCapLow030150,
@@ -1265,7 +1308,7 @@ class LandCover:
                     ),
                 ),
             )
-            fracPotTranspiration = pcr.scalar(1.0 - self.fracPotBareSoilEvap)
+            fracPotTranspiration = pcr.scalar(1.0 - fracPotBareSoilEvap)
             # subtract interceptEvap from potBareSoilEvap and potTranspiration
             self.potBareSoilEvap = pcr.max(
                 0.0, self.potBareSoilEvap - fracPotBareSoilEvap * self.interceptEvap
@@ -1337,7 +1380,12 @@ class LandCover:
         # Rens: DSC[TYPE] = if(TA<=TT,CFR*SCF_L[TYPE],-min(SC_L[TYPE],max(TA-TT,0)*CFMAX*Duration*timeslice()))
         deltaSnowCover = pcr.ifthenelse(
             meteo.temperature <= self.freezingT,
-            self.refreezingCoeff * self.snowFreeWater,
+            pcr.min(
+                self.snowFreeWater,
+                self.refreezingCoeff
+                * self.degreeDayFactor
+                * (self.freezingT - meteo.temperature),
+            ),
             -pcr.min(
                 self.snowCoverSWE,
                 pcr.max(meteo.temperature - self.freezingT, 0.0) * self.degreeDayFactor,
@@ -1517,23 +1565,6 @@ class LandCover:
             )
             self.gradientUppLow = pcr.cover(self.gradientUppLow, 0.0)
 
-            # readily available water in the root zone (upper soil layers); Edwin uses the soil thicknesses
-            # thickUpp and thickLow instead of storCapUpp and storCapLow (supported by Rens)
-            self.readAvlWater = (
-                pcr.max(0.0, self.effSatUpp - self.parameters.effSatAtWiltPointUpp)
-            ) * (
-                self.parameters.satVolMoistContUpp - self.parameters.resVolMoistContUpp
-            ) * pcr.min(
-                self.parameters.thickUpp, self.maxRootDepth
-            ) + (
-                pcr.max(0.0, self.effSatLow - self.parameters.effSatAtWiltPointLow)
-            ) * (
-                self.parameters.satVolMoistContLow - self.parameters.resVolMoistContLow
-            ) * pcr.min(
-                self.parameters.thickLow,
-                pcr.max(self.maxRootDepth - self.parameters.thickUpp, 0.0),
-            )
-
         if self.numberOfLayers == 3:
 
             # initial total soil water storage
@@ -1638,43 +1669,6 @@ class LandCover:
                 - 1.0,
             )
 
-            # readily available water in the root zone (upper soil layers)
-            self.readAvlWater = (
-                pcr.max(
-                    0.0,
-                    self.effSatUpp000005 - self.parameters.effSatAtWiltPointUpp000005,
-                )
-                * (
-                    self.parameters.satVolMoistContUpp000005
-                    - self.parameters.resVolMoistContUpp000005
-                )
-                * pcr.min(self.parameters.thickUpp000005, self.maxRootDepth)
-                + pcr.max(
-                    0.0,
-                    self.effSatUpp005030 - self.parameters.effSatAtWiltPointUpp005030,
-                )
-                * (
-                    self.parameters.satVolMoistContUpp005030
-                    - self.parameters.resVolMoistContUpp005030
-                )
-                * pcr.min(
-                    self.parameters.thickUpp005030,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp000005),
-                )
-                + pcr.max(
-                    0.0,
-                    self.effSatLow030150 - self.parameters.effSatAtWiltPointLow030150,
-                )
-                * (
-                    self.parameters.satVolMoistContLow030150
-                    - self.parameters.resVolMoistContLow030150
-                )
-                * pcr.min(
-                    self.parameters.thickLow030150,
-                    pcr.max(self.maxRootDepth - self.parameters.thickUpp005030, 0.0),
-                )
-            )
-
         # RvB: initialize satAreaFrac
         self.satAreaFrac = None
 
@@ -1691,7 +1685,7 @@ class LandCover:
         self.directRunoff = pcr.min(self.topWaterLayer, self.directRunoff)
 
         # minimize directRunoff in irrigation areas
-        if self.name.startswith("irr") and self.includeIrrigation:
+        if self.irrigationType is not None and self.includeIrrigation:
             self.directRunoff = pcr.scalar(0.0)
 
         # update topWaterLayer after directRunoff
@@ -1825,9 +1819,20 @@ class LandCover:
 
     def calculateOpenWaterEvap(self, satisfied_irrigation_water_height):
 
-        # update topWaterLayer with netLqWaterToSoil and irrGrossDemand
+        self.irrigationDirectLoss = pcr.spatial(pcr.scalar(0.0))
+        if self.irrigationType is not None and self.includeIrrigation:
+            self.irrigationDirectLoss = (
+                self.irrigationLossGroundwaterFraction
+                * (1.0 - self.irrigationEfficiencyUsed)
+                * pcr.max(0.0, satisfied_irrigation_water_height)
+            )
+
+        # update topWaterLayer with netLqWaterToSoil and irrGrossDemand, minus the irrigation direct loss
         self.topWaterLayer += pcr.max(
-            0.0, self.netLqWaterToSoil + satisfied_irrigation_water_height
+            0.0,
+            self.netLqWaterToSoil
+            + satisfied_irrigation_water_height
+            - self.irrigationDirectLoss,
         )
 
         # potential evaporation for openWaterEvap; Edwin's principle: LIMIT = potBareSoilEvap + potTranspiration
@@ -1836,7 +1841,7 @@ class LandCover:
         # openWaterEvap is only for evaporation from paddy fields
         self.openWaterEvap = pcr.spatial(pcr.scalar(0.0))
 
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             self.openWaterEvap = pcr.min(
                 pcr.max(0.0, self.topWaterLayer), remainingPotETP
             )
@@ -1878,14 +1883,8 @@ class LandCover:
             )
 
         # for paddy fields, infiltration should consider percolation losses
-        if (
-            self.name == "irrPaddy" or self.name == "irr_paddy"
-        ) and self.includeIrrigation:
-            infiltration_loss = pcr.max(
-                self.design_percolation_loss,
-                ((1.0 / self.irrigationEfficiencyUsed) - 1.0) * self.topWaterLayer,
-            )
-            self.infiltration = pcr.min(infiltration_loss, self.infiltration)
+        if self.irrigationType == "irrPaddy" and self.includeIrrigation:
+            self.infiltration = pcr.min(self.design_percolation_loss, self.infiltration)
 
         # update topWaterLayer after infiltration
         self.topWaterLayer = pcr.max(0.0, self.topWaterLayer - self.infiltration)
@@ -1896,9 +1895,7 @@ class LandCover:
         # update topWaterLayer after the additional direct runoff
         self.topWaterLayer = pcr.min(self.topWaterLayer, self.minTopWaterLayer)
 
-    def estimateTranspirationAndBareSoilEvap(
-        self, returnTotalEstimation=False, returnTotalTranspirationOnly=False
-    ):
+    def estimateTranspirationAndBareSoilEvap(self):
 
         # transpiration: fractions based on root fractions and actual layer storages
         # Rens: WF1= if((S1_L[TYPE]+S2_L[TYPE])>0,RFW1[TYPE]*S1_L[TYPE]/max(1e-9,RFW1[TYPE]*S1_L[TYPE]+RFW2[TYPE]*S2_L[TYPE]),RFW1[TYPE])
@@ -1931,31 +1928,28 @@ class LandCover:
                 self.adjRootFrUpp005030,
             )
 
-        # no reduction when returnTotalEstimation
-        relActTranspiration = pcr.scalar(1.0)
-        if not returnTotalEstimation:
-            # reduction factor for transpiration (actual over potential transpiration)
-            # Rens: FRACTA[TYPE] = (WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-(1+BCF[TYPE])/BCF[TYPE]*WFRACB))/(WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-WFRACB))
-            relActTranspiration = (
-                self.parameters.rootZoneWaterStorageCap
-                + self.arnoBeta
-                * self.rootZoneWaterStorageRange
-                * (1.0 - (1.0 + self.arnoBeta) / self.arnoBeta * self.WFRACB)
-            ) / (
-                self.parameters.rootZoneWaterStorageCap
-                + self.arnoBeta * self.rootZoneWaterStorageRange * (1.0 - self.WFRACB)
-            )
-            # Rens: FRACTA[TYPE] = (1-SATFRAC_L)/(1+(max(0.01,FRACTA[TYPE])/THEFF_50[TYPE])**(-3*BCH_50))
-            relActTranspiration = (1.0 - self.satAreaFrac) / (
-                1.0
-                + (pcr.max(0.01, relActTranspiration) / self.effSatAt50)
-                ** (self.effPoreSizeBetaAt50 * pcr.scalar(-3.0))
-            )
+        # reduction factor for transpiration (actual over potential transpiration)
+        # Rens: FRACTA[TYPE] = (WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-(1+BCF[TYPE])/BCF[TYPE]*WFRACB))/(WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-WFRACB))
+        relActTranspiration = (
+            self.parameters.rootZoneWaterStorageCap
+            + self.arnoBeta
+            * self.rootZoneWaterStorageRange
+            * (1.0 - (1.0 + self.arnoBeta) / self.arnoBeta * self.WFRACB)
+        ) / (
+            self.parameters.rootZoneWaterStorageCap
+            + self.arnoBeta * self.rootZoneWaterStorageRange * (1.0 - self.WFRACB)
+        )
+        # Rens: FRACTA[TYPE] = (1-SATFRAC_L)/(1+(max(0.01,FRACTA[TYPE])/THEFF_50[TYPE])**(-3*BCH_50))
+        relActTranspiration = (1.0 - self.satAreaFrac) / (
+            1.0
+            + (pcr.max(0.01, relActTranspiration) / self.effSatAt50)
+            ** (self.effPoreSizeBetaAt50 * pcr.scalar(-3.0))
+        )
         relActTranspiration = pcr.max(0.0, relActTranspiration)
         relActTranspiration = pcr.min(1.0, relActTranspiration)
 
         # Edwin (23 March 2015): no transpiration reduction in irrigated areas
-        if self.name.startswith("irr") and self.includeIrrigation:
+        if self.irrigationType is not None and self.includeIrrigation:
             relActTranspiration = pcr.scalar(1.0)
 
         # partition potential transpiration (based on Rens's oldcalc script of 30 July 2015)
@@ -1996,14 +1990,13 @@ class LandCover:
                 relActTranspiration * potTranspirationLow030150, 0.0
             )
 
-        # bare soil evaporation (potential); no reduction when returnTotalEstimation
         actBareSoilEvap = self.potBareSoilEvap
-        if self.numberOfLayers == 2 and not returnTotalEstimation:
+        if self.numberOfLayers == 2:
             # Rens: ES_a[TYPE] = SATFRAC_L*min(ES_p[TYPE],KS1[TYPE]*Duration*timeslice())+(1-SATFRAC_L)*min(ES_p[TYPE],KTHEFF1*Duration*timeslice())
             actBareSoilEvap = self.satAreaFrac * pcr.min(
                 self.potBareSoilEvap, self.parameters.kSatUpp
             ) + (1.0 - self.satAreaFrac) * pcr.min(self.potBareSoilEvap, self.kUnsatUpp)
-        if self.numberOfLayers == 3 and not returnTotalEstimation:
+        if self.numberOfLayers == 3:
             actBareSoilEvap = self.satAreaFrac * pcr.min(
                 self.potBareSoilEvap, self.parameters.kSatUpp000005
             ) + (1.0 - self.satAreaFrac) * pcr.min(
@@ -2014,7 +2007,7 @@ class LandCover:
         actBareSoilEvap = pcr.cover(actBareSoilEvap, 0.0)
 
         # no bare soil evaporation in inundated paddy fields
-        if self.name == "irrPaddy" or self.name == "irr_paddy":
+        if self.irrigationType == "irrPaddy":
             # no bare soil evaporation if topWaterLayer is above the threshold (Edwin, 23 March 2015)
             treshold = self.potBareSoilEvap + self.potTranspiration
             actBareSoilEvap = pcr.ifthenelse(
@@ -2022,33 +2015,14 @@ class LandCover:
             )
 
         if self.numberOfLayers == 2:
-            if returnTotalEstimation:
-                if returnTotalTranspirationOnly:
-                    return actTranspiUpp + actTranspiLow
-                else:
-                    return actBareSoilEvap + actTranspiUpp + actTranspiLow
-            else:
-                return actBareSoilEvap, actTranspiUpp, actTranspiLow
+            return actBareSoilEvap, actTranspiUpp, actTranspiLow
         if self.numberOfLayers == 3:
-            if returnTotalEstimation:
-                if returnTotalTranspirationOnly:
-                    return (
-                        actTranspiUpp000005 + actTranspiUpp005030 + actTranspiLow030150
-                    )
-                else:
-                    return (
-                        actBareSoilEvap
-                        + actTranspiUpp000005
-                        + actTranspiUpp005030
-                        + actTranspiLow030150
-                    )
-            else:
-                return (
-                    actBareSoilEvap,
-                    actTranspiUpp000005,
-                    actTranspiUpp005030,
-                    actTranspiLow030150,
-                )
+            return (
+                actBareSoilEvap,
+                actTranspiUpp000005,
+                actTranspiUpp005030,
+                actTranspiLow030150,
+            )
 
     def estimateSoilFluxes(self, capRiseFrac, groundwater):
 
@@ -2217,6 +2191,10 @@ class LandCover:
                 0.0,
             )
 
+        # minimize interflow in irrigation areas
+        if self.irrigationType is not None and self.includeIrrigation:
+            self.interflow = pcr.scalar(0.0)
+
     def scaleAllFluxes(self, groundwater):
 
         # rescale all fluxes based on the available water
@@ -2342,43 +2320,6 @@ class LandCover:
                 estimateStorUpp005030BeforeCapRise, self.capRiseUpp000005
             )
 
-    def scaleAllFluxesForIrrigatedAreas(self, groundwater):
-
-        # minimize interflow in irrigation areas
-        if self.name.startswith("irr"):
-            self.interflow = 0.0
-
-        # idea of 16 June 2015: deep percolation should consider irrigation application losses
-        if self.name.startswith("irr"):
-
-            # the starting crop coefficient indicates the growing season
-            startingKC = 0.20
-
-            if self.numberOfLayers == 2:
-                deep_percolation_loss = self.percLow
-                deep_percolation_loss = pcr.max(
-                    deep_percolation_loss,
-                    pcr.max(0.0, self.storLow)
-                    * ((1.0 / self.irrigationEfficiencyUsed) - 1.0),
-                )
-                self.percLow = pcr.ifthenelse(
-                    self.cropKC > startingKC, deep_percolation_loss, self.percLow
-                )
-
-            if self.numberOfLayers == 3:
-                deep_percolation_loss = self.percLow030150
-                deep_percolation_loss = pcr.max(
-                    deep_percolation_loss,
-                    pcr.max(0.0, self.storLow030150)
-                    * ((1.0 / self.irrigationEfficiencyUsed) - 1.0),
-                )
-                self.percLow030150 = pcr.ifthenelse(
-                    self.cropKC > startingKC, deep_percolation_loss, self.percLow030150
-                )
-
-        # scale all fluxes based on the available water (alternative 1)
-        self.scaleAllFluxes(groundwater)
-
     def updateSoilStates(self):
 
         # update the states, making sure no storage capacity is exceeded
@@ -2461,9 +2402,6 @@ class LandCover:
 
             # net percolation between the upper soil stores (positive downward)
             self.netPercUpp = self.percUpp - self.capRiseUpp
-
-            # groundwater recharge (positive downward)
-            self.gwRecharge = self.percLow - self.capRiseLow
 
             # for comparison with the 3-layer model output
             self.storUppTotal = self.storUpp
@@ -2606,9 +2544,6 @@ class LandCover:
             self.netPercUpp000005 = self.percUpp000005 - self.capRiseUpp000005
             self.netPercUpp005030 = self.percUpp005030 - self.capRiseUpp005030
 
-            # groundwater recharge
-            self.gwRecharge = self.percLow030150 - self.capRiseLow030150
-
             # for comparison with the 2-layer model output
             self.storUppTotal = self.storUpp000005 + self.storUpp005030
             self.storLowTotal = self.storLow030150
@@ -2666,17 +2601,14 @@ class LandCover:
         self.estimateSoilFluxes(capRiseFrac, groundwater)
 
         # limit all fluxes to the available (source) storage
-        if self.name.startswith("irr") and self.includeIrrigation:
-            self.scaleAllFluxesForIrrigatedAreas(groundwater)
-        else:
-            self.scaleAllFluxes(groundwater)
+        self.scaleAllFluxes(groundwater)
 
         # update all soil states (including the final/corrected fluxes)
         self.updateSoilStates()
 
         # irrigation transpiration deficit for reporting
         self.irrigationTranspirationDeficit = 0.0
-        if self.name.startswith("irr"):
+        if self.irrigationType is not None:
             self.irrigationTranspirationDeficit = pcr.max(
                 0.0, self.potTranspiration - self.actTranspiTotal
             )
@@ -2684,7 +2616,12 @@ class LandCover:
         if self.debugWaterBalance:
             vos.waterBalanceCheck(
                 [netLqWaterToSoil, satisfied_irrigation_water_height, self.satExcess],
-                [self.directRunoff, self.openWaterEvap, self.infiltration],
+                [
+                    self.directRunoff,
+                    self.openWaterEvap,
+                    self.infiltration,
+                    self.irrigationDirectLoss,
+                ],
                 [preTopWaterLayer],
                 [self.topWaterLayer],
                 "topWaterLayer",
@@ -2708,10 +2645,10 @@ class LandCover:
                     threshold=1e-5,
                 )
                 vos.waterBalanceCheck(
-                    [self.percUpp],
+                    [self.percUpp, self.capRiseLow],
                     [
                         self.actTranspiLow,
-                        self.gwRecharge,
+                        self.percLow,
                         self.interflow,
                         self.capRiseUpp,
                     ],
@@ -2751,6 +2688,7 @@ class LandCover:
                         self.actTranspiLow,
                         self.actBareSoilEvap,
                         self.openWaterEvap,
+                        self.irrigationDirectLoss,
                     ],
                     [preTopWaterLayer, preStorUpp, preStorLow],
                     [self.topWaterLayer, self.storUpp, self.storLow],
@@ -2790,10 +2728,10 @@ class LandCover:
                     threshold=1e-5,
                 )
                 vos.waterBalanceCheck(
-                    [self.percUpp005030],
+                    [self.percUpp005030, self.capRiseLow030150],
                     [
                         self.actTranspiLow030150,
-                        self.gwRecharge,
+                        self.percLow030150,
                         self.interflow,
                         self.capRiseUpp005030,
                     ],
@@ -2837,6 +2775,7 @@ class LandCover:
                         self.actTranspiLow030150,
                         self.actBareSoilEvap,
                         self.openWaterEvap,
+                        self.irrigationDirectLoss,
                     ],
                     [
                         preTopWaterLayer,
@@ -2854,3 +2793,12 @@ class LandCover:
                     currTimeStep.fulldate,
                     threshold=1e-4,
                 )
+
+        # groundwater recharge (positive downward): net percolation from the lowest soil layer plus the
+        # irrigation direct loss
+        if self.numberOfLayers == 2:
+            self.gwRecharge = self.percLow - self.capRiseLow + self.irrigationDirectLoss
+        if self.numberOfLayers == 3:
+            self.gwRecharge = (
+                self.percLow030150 - self.capRiseLow030150 + self.irrigationDirectLoss
+            )

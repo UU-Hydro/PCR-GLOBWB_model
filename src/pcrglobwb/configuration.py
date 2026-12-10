@@ -22,6 +22,8 @@ class Configuration:
 
         self.parse_configuration_file(self.iniFileName, overrides)
 
+        self.check_renamed_ini_keys()
+
         self.set_output_paths()
 
         self.repair_ini_key_names()
@@ -42,6 +44,102 @@ class Configuration:
             for opt in options:
                 val = config.get(sec, opt)
                 self.__getattribute__(sec)[opt] = val
+
+    def check_renamed_ini_keys(self):
+        # keys moved or renamed since PCR-GLOBWB 2 (REF), and the renamed radiation keys; without this
+        # check, the old keys are ignored and defaults are used
+        renamed_keys = {
+            ("landSurfaceOptions", key): ("waterDemandOptions", key)
+            for key in [
+                "includeIrrigation",
+                "irrigationEfficiency",
+                "includeDomesticWaterDemand",
+                "includeIndustryWaterDemand",
+                "includeLivestockWaterDemand",
+                "domesticWaterDemandFile",
+                "industryWaterDemandFile",
+                "livestockWaterDemandFile",
+            ]
+        }
+        renamed_keys.update(
+            {
+                ("landSurfaceOptions", key): ("waterManagementOptions", key)
+                for key in [
+                    "desalinationWater",
+                    "limitAbstraction",
+                    "prioritizeLocalSourceToMeetWaterDemand",
+                    "irrigationSurfaceWaterAbstractionFractionData",
+                    "irrigationSurfaceWaterAbstractionFractionDataQuality",
+                    "maximumNonIrrigationSurfaceWaterAbstractionFractionData",
+                    "predefinedNonIrrigationSurfaceWaterAbstractionFractionData",
+                ]
+            }
+        )
+        renamed_keys.update(
+            {
+                ("groundwaterOptions", key): ("waterManagementOptions", key)
+                for key in [
+                    "limitFossilGroundWaterAbstraction",
+                    "maximumDailyGroundwaterAbstraction",
+                    "maximumDailyFossilGroundwaterAbstraction",
+                    "pumpingCapacityNC",
+                ]
+            }
+        )
+        for section in ["landSurfaceOptions", "waterManagementOptions"]:
+            renamed_keys.update(
+                {
+                    (section, f"treshold_to_{key}"): (
+                        "waterManagementOptions",
+                        f"threshold_to_{key}",
+                    )
+                    for key in [
+                        "maximize_irrigation_surface_water",
+                        "minimize_fossil_groundwater_irrigation",
+                    ]
+                }
+            )
+            renamed_keys[(section, "allocationSegmentsForGroundSurfaceWater")] = (
+                "waterManagementOptions",
+                "allocationSegmentsForDesalinatedWaterSource and allocationSegmentsForSurfaceWaterSource",
+            )
+        renamed_keys[("groundwaterOptions", "allocationSegmentsForGroundwater")] = (
+            "waterManagementOptions",
+            "allocationSegmentsForGroundwaterSource",
+        )
+        renamed_keys[("waterDemandOptions", "historicalIrrigationArea")] = (
+            "landSurfaceOptions",
+            "historicalIrrigationArea",
+        )
+        # net_longwave_radiation is the net outgoing longwave radiation (upward positive)
+        for old_name, new_name in [
+            ("shortwave_radiation", "down_shortwave_radiation"),
+            ("longwave_radiation", "net_longwave_radiation"),
+            ("surface_net_solar_radiation", "net_shortwave_radiation"),
+        ]:
+            for key in [old_name, f"consta_for_{old_name}", f"factor_for_{old_name}"]:
+                renamed_keys[("meteoOptions", key)] = (
+                    "meteoOptions",
+                    key.replace(old_name, new_name),
+                )
+        for old_name, new_name in [
+            ("shortwave_radiation", "down_shortwave_radiation"),
+            ("longwave_radiation", "net_longwave_radiation"),
+        ]:
+            renamed_keys[("meteoOptions", f"{old_name}_input_in_w_per_m2")] = (
+                "meteoOptions",
+                f"{new_name}_input_in_w_per_m2",
+            )
+
+        errors = [
+            f"[{old_section}] {old_key} is now [{new_section}] {new_key}"
+            for (old_section, old_key), (new_section, new_key) in renamed_keys.items()
+            if old_key in vars(self).get(old_section, {})
+        ]
+        if errors:
+            raise ValueError(
+                f"{self.iniFileName} uses moved or renamed keys:\n" + "\n".join(errors)
+            )
 
     def set_output_paths(self):
         outputDir = self.globalOptions["outputDir"]
