@@ -1491,6 +1491,7 @@ for irrigation_type in ["irrPaddy", "irrNonPaddy"]:
         "evaporation_from",
         "netLqWaterToSoil_at",
         "transpiration_from",
+        "irrigation_direct_loss",
     ]:
         pcrglobwb_variable_name = f"{flux}_{irrigation_type}"
         netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name

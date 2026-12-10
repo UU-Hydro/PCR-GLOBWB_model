@@ -101,6 +101,27 @@ class LandCover:
         if self.iniItemsLC["debugWaterBalance"] == "False":
             self.debugWaterBalance = False
 
+        # fraction of the irrigation losses, (1 - efficiency) x supplied irrigation water, that recharges the
+        # groundwater directly (irrigationDirectLoss); the rest is applied to the field (soil and paddy pond)
+        self.irrigationLossGroundwaterFraction = pcr.scalar(0.0)
+        if self.irrigationType == "irrNonPaddy":
+            self.irrigationLossGroundwaterFraction = pcr.scalar(1.0)
+        if (
+            "irrigationLossGroundwaterFraction" in self.iniItemsLC
+            and self.iniItemsLC["irrigationLossGroundwaterFraction"] != "None"
+        ):
+            self.irrigationLossGroundwaterFraction = pcr.max(
+                0.0,
+                pcr.min(
+                    1.0,
+                    vos.readPCRmapClone(
+                        self.iniItemsLC["irrigationLossGroundwaterFraction"],
+                        self.tmpDir,
+                        self.inputDir,
+                    ),
+                ),
+            )
+
         # improved Arno scheme: the "Original" work of van Beek et al. (2011) has no directRunoff reduction;
         # Rens van Beek introduced it later (20 April 2011) to maintain soil saturation; this is the
         # current "Default" method
@@ -1798,9 +1819,20 @@ class LandCover:
 
     def calculateOpenWaterEvap(self, satisfied_irrigation_water_height):
 
-        # update topWaterLayer with netLqWaterToSoil and irrGrossDemand
+        self.irrigationDirectLoss = pcr.spatial(pcr.scalar(0.0))
+        if self.irrigationType is not None and self.includeIrrigation:
+            self.irrigationDirectLoss = (
+                self.irrigationLossGroundwaterFraction
+                * (1.0 - self.irrigationEfficiencyUsed)
+                * pcr.max(0.0, satisfied_irrigation_water_height)
+            )
+
+        # update topWaterLayer with netLqWaterToSoil and irrGrossDemand, minus the irrigation direct loss
         self.topWaterLayer += pcr.max(
-            0.0, self.netLqWaterToSoil + satisfied_irrigation_water_height
+            0.0,
+            self.netLqWaterToSoil
+            + satisfied_irrigation_water_height
+            - self.irrigationDirectLoss,
         )
 
         # potential evaporation for openWaterEvap; Edwin's principle: LIMIT = potBareSoilEvap + potTranspiration
@@ -2371,9 +2403,6 @@ class LandCover:
             # net percolation between the upper soil stores (positive downward)
             self.netPercUpp = self.percUpp - self.capRiseUpp
 
-            # groundwater recharge (positive downward)
-            self.gwRecharge = self.percLow - self.capRiseLow
-
             # for comparison with the 3-layer model output
             self.storUppTotal = self.storUpp
             self.storLowTotal = self.storLow
@@ -2515,9 +2544,6 @@ class LandCover:
             self.netPercUpp000005 = self.percUpp000005 - self.capRiseUpp000005
             self.netPercUpp005030 = self.percUpp005030 - self.capRiseUpp005030
 
-            # groundwater recharge
-            self.gwRecharge = self.percLow030150 - self.capRiseLow030150
-
             # for comparison with the 2-layer model output
             self.storUppTotal = self.storUpp000005 + self.storUpp005030
             self.storLowTotal = self.storLow030150
@@ -2590,7 +2616,12 @@ class LandCover:
         if self.debugWaterBalance:
             vos.waterBalanceCheck(
                 [netLqWaterToSoil, satisfied_irrigation_water_height, self.satExcess],
-                [self.directRunoff, self.openWaterEvap, self.infiltration],
+                [
+                    self.directRunoff,
+                    self.openWaterEvap,
+                    self.infiltration,
+                    self.irrigationDirectLoss,
+                ],
                 [preTopWaterLayer],
                 [self.topWaterLayer],
                 "topWaterLayer",
@@ -2614,10 +2645,10 @@ class LandCover:
                     threshold=1e-5,
                 )
                 vos.waterBalanceCheck(
-                    [self.percUpp],
+                    [self.percUpp, self.capRiseLow],
                     [
                         self.actTranspiLow,
-                        self.gwRecharge,
+                        self.percLow,
                         self.interflow,
                         self.capRiseUpp,
                     ],
@@ -2657,6 +2688,7 @@ class LandCover:
                         self.actTranspiLow,
                         self.actBareSoilEvap,
                         self.openWaterEvap,
+                        self.irrigationDirectLoss,
                     ],
                     [preTopWaterLayer, preStorUpp, preStorLow],
                     [self.topWaterLayer, self.storUpp, self.storLow],
@@ -2696,10 +2728,10 @@ class LandCover:
                     threshold=1e-5,
                 )
                 vos.waterBalanceCheck(
-                    [self.percUpp005030],
+                    [self.percUpp005030, self.capRiseLow030150],
                     [
                         self.actTranspiLow030150,
-                        self.gwRecharge,
+                        self.percLow030150,
                         self.interflow,
                         self.capRiseUpp005030,
                     ],
@@ -2743,6 +2775,7 @@ class LandCover:
                         self.actTranspiLow030150,
                         self.actBareSoilEvap,
                         self.openWaterEvap,
+                        self.irrigationDirectLoss,
                     ],
                     [
                         preTopWaterLayer,
@@ -2760,3 +2793,12 @@ class LandCover:
                     currTimeStep.fulldate,
                     threshold=1e-4,
                 )
+
+        # groundwater recharge (positive downward): net percolation from the lowest soil layer plus the
+        # irrigation direct loss
+        if self.numberOfLayers == 2:
+            self.gwRecharge = self.percLow - self.capRiseLow + self.irrigationDirectLoss
+        if self.numberOfLayers == 3:
+            self.gwRecharge = (
+                self.percLow030150 - self.capRiseLow030150 + self.irrigationDirectLoss
+            )

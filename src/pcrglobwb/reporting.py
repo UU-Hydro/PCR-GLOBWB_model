@@ -892,6 +892,7 @@ class Reporting:
                 "netLqWaterToSoil_at",
                 "evaporation_from",
                 "transpiration_from",
+                "irrigation_direct_loss",
             ]
             for name in ["irrigation", "irrPaddy", "irrNonPaddy"]
         }
@@ -905,6 +906,7 @@ class Reporting:
                         ("netLqWaterToSoil_at", land_cover.netLqWaterToSoil),
                         ("evaporation_from", land_cover.actualET),
                         ("transpiration_from", land_cover.actTranspiTotal),
+                        ("irrigation_direct_loss", land_cover.irrigationDirectLoss),
                     ]:
                         irrigation_fluxes[f"{flux}_{name}"] = (
                             irrigation_fluxes[f"{flux}_{name}"]
