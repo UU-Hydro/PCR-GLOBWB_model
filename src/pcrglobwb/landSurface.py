@@ -301,7 +301,7 @@ class LandSurface:
                 if cells_outside > 0:
                     raise ValueError(
                         f"WOFOST grows {landCover.name} in {cells_outside} cells outside "
-                        "the landmask: check the crop's MASK in the WOFOST configuration"
+                        "the landmask: check the MASK_FILE in the WOFOST configuration"
                     )
 
         # rescale the land cover fractions; by default they are always corrected (total of all fractions = 1)

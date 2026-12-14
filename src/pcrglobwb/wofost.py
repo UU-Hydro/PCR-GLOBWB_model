@@ -149,7 +149,7 @@ class WofostAdapter(CropModel):
             or not np.allclose(origin, clone_origin, rtol=0.0, atol=tolerance)
         ):
             raise ValueError(
-                "WOFOST's grid (AREA_FILE) does not match the PCR-GLOBWB clone: "
+                "WOFOST's grid (MASK_FILE) does not match the PCR-GLOBWB clone: "
                 f"shape {tuple(shape)} vs {clone_shape}, cell size {spacing[0]} vs "
                 f"{cell_size}, south-west cell centre (lat, lon) {tuple(origin)} vs "
                 f"{clone_origin}"
