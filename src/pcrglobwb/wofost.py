@@ -171,6 +171,7 @@ class WofostLandCoverAdapter(CropLandCoverModel):
             "out_max_soil_evaporation",
             "out_water_stress",
             "out_development_stage",
+            "out_soil_water_depletion_fraction",
         ]
 
         # WOFOST only writes the cells where it grows the crop; the rest stays NaN
@@ -198,5 +199,6 @@ class WofostLandCoverAdapter(CropLandCoverModel):
             * CM_TO_M,  # m day-1
             water_stress=outputs["out_water_stress"],  # -
             development_stage=outputs["out_development_stage"],  # -
+            adjusted_depletion_factor=outputs["out_soil_water_depletion_fraction"],  # -
         )
         return self.outputs

@@ -42,6 +42,7 @@ class CropOutputs:
     potential_bare_soil_evaporation: pcr.Field  # m day-1
     water_stress: pcr.Field  # 0-1, actual over potential transpiration
     development_stage: pcr.Field  # 0-2, 0=emergence, 1=flowering, 2=mature
+    adjusted_depletion_factor: pcr.Field  # 0-1, soil water depletion fraction
 
 
 class CropModel(ABC):
