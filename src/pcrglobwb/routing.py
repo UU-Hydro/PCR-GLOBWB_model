@@ -1973,6 +1973,14 @@ class Routing:
         volLocEvapWaterBody = pcr.min(
             pcr.max(0.0, self.channelStorage), volLocEvapWaterBody
         )
+        # DynQual: no evaporation from water bodies when the air temperature is below the ice
+        # threshold, as in the surface water energy balance (qualityLocal)
+        if self.quality:
+            volLocEvapWaterBody = pcr.ifthenelse(
+                meteo.temperature + pcr.scalar(273.15) >= self.iceThresTemp,
+                volLocEvapWaterBody,
+                0.0,
+            )
 
         # update channelStorage (m3) after evaporation from water bodies
         self.channelStorage = self.channelStorage - volLocEvapWaterBody
@@ -4179,10 +4187,6 @@ class Routing:
             pcr.max(0, self.correctPrecip)
             - self.waterBodyEvaporation / self.dynamicFracWat,
             0,
-        )
-        # TODO: move
-        self.waterBodyEvaporation = pcr.ifthenelse(
-            self.temperatureKelvin >= self.iceThresTemp, self.waterBodyEvaporation, 0
         )
 
         # vertical gains/losses
