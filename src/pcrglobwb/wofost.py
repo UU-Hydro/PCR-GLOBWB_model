@@ -96,9 +96,6 @@ class WofostAdapter(CropModel):
                 f"WOFOST configuration file does not exist: {config_file}"
             )
         config = self.config_file.read_text()
-        # Make sure BMI_COUPLING is set to COUPLED
-        # TODO: remove once the WOFOST BMI library always runs coupled
-        config = set_config_option(config, "BMI_COUPLING", "COUPLED")
         # the coupling sets the simulation period and output directory to those of PCR-GLOBWB
         config = set_config_option(config, "START_DATE", start_date.isoformat())
         config = set_config_option(config, "END_DATE", end_date.isoformat())
@@ -232,6 +229,8 @@ class WofostLandCoverAdapter(CropLandCoverModel):
         )
 
     def set_soil_params(self, params: Sequence[CropSoilParams]):
+        assert self.model is not None
+        
         # Effective saturation (-) to volumetric moisture (m3 m-3)
         def volumetric(p: CropSoilParams, saturation: pcr.Field) -> pcr.Field:
             return p.residual_moisture + saturation * (
@@ -248,6 +247,11 @@ class WofostLandCoverAdapter(CropLandCoverModel):
         self.wilting_points = [
             volumetric(p, p.effective_saturation_at_wilting_point) for p in params
         ]
+
+        # the soil depth limits the roots, in place of the site's RDMSOL
+        self.model.set_value(
+            f"{self.name}_in_soil_max_rooting_depth", to_bmi(sum(self.depths) * M_TO_CM)
+        )
 
     def set_soil_vars(self, vars: Sequence[CropSoilVars]):
         assert self.model is not None
