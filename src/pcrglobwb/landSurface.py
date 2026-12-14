@@ -277,11 +277,27 @@ class LandSurface:
                 os.path.dirname(os.path.abspath(iniItems.iniFileName)),
                 iniItems.landSurfaceOptions["configuration_file_for_wofost"],
             )
-            self.wofost = WofostAdapter(configuration_file)
+            self.wofost = WofostAdapter(
+                configuration_file,
+                datetime.date.fromisoformat(iniItems.globalOptions["startTime"]),
+                datetime.date.fromisoformat(iniItems.globalOptions["endTime"]),
+            )
 
             for landCover in self.wofostLandCovers:
                 landCover.wofost.setup(self.wofost)
                 landCover.wofost.set_soil_params(landCover.get_crop_soil_params())
+
+                # WOFOST needs meteo and soil inputs in all cells where it grows the crop
+                outside = pcr.pcrand(
+                    landCover.wofost.get_active_cells(),
+                    pcr.pcrnot(pcr.cover(self.landmask, pcr.boolean(0))),
+                )
+                cells_outside = int(pcr.pcr2numpy(pcr.scalar(outside), 0.0).sum())
+                if cells_outside > 0:
+                    raise ValueError(
+                        f"WOFOST grows {landCover.name} in {cells_outside} cells outside "
+                        "the landmask: check the crop's MASK in the WOFOST configuration"
+                    )
 
         # rescale the land cover fractions; by default they are always corrected (total of all fractions = 1)
         self.noLandCoverFractionCorrection = False
@@ -1086,7 +1102,7 @@ class LandSurface:
             + water_management.allocated_demand_per_sector_desalwater[sector]
         )
 
-    def update_crop_model(self, meteo):
+    def update_crop_model(self, meteo, currTimeStep):
         logger.info("Updating the crop model (WOFOST)")
         self.wofost.set_meteo(
             CropMeteoVars(
@@ -1100,7 +1116,9 @@ class LandSurface:
         )
         for landCover in self.wofostLandCovers:
             landCover.wofost.set_soil_vars(landCover.get_crop_soil_vars())
-        self.wofost.update()
+        self.wofost.update(
+            datetime.date(currTimeStep.year, currTimeStep.month, currTimeStep.day)
+        )
         for landCover in self.wofostLandCovers:
             landCover.wofost.get_outputs()
 
@@ -1112,7 +1130,7 @@ class LandSurface:
         # run the crop model with today's meteo on the soil states at the end of the previous
         # day; set_land_cover_parameters and getPotET use its outputs
         if self.wofost is not None:
-            self.update_crop_model(meteo)
+            self.update_crop_model(meteo, currTimeStep)
 
         for coverType in self.coverTypes:
             logger.info(f"Setting land cover parameters: {coverType}")

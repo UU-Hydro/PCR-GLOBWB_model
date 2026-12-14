@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -50,7 +51,9 @@ class CropModel(ABC):
     def set_meteo(self, meteo: CropMeteoVars) -> None: ...
 
     @abstractmethod
-    def update(self) -> None: ...
+    def update(self, date: datetime.date) -> None:
+        # simulate the given day; raises an error if the crop model is at another date
+        ...
 
 
 class CropLandCoverModel(ABC):
@@ -68,3 +71,8 @@ class CropLandCoverModel(ABC):
 
     @abstractmethod
     def get_outputs(self) -> CropOutputs: ...
+
+    @abstractmethod
+    def get_active_cells(self) -> pcr.Field:
+        # cells where the crop model simulates this crop
+        ...

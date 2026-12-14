@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import dataclasses
+import datetime
 import logging
 import math
 import pathlib as pl
@@ -35,6 +37,13 @@ INTERCEPTION_CAPACITY_PER_LAI = 0.0002  # m
 CROP_KC_EXTINCTION_COEFFICIENT = 0.7
 BARE_SOIL_CROP_KC = 0.2
 FULL_COVER_CROP_KC = 1.2
+# allowed difference between WOFOST's grid and the PCR-GLOBWB clone, in cells
+GRID_TOLERANCE = 0.1
+# BMI time reference: WOFOST's time unit is seconds since 1970-01-01 00:00:00
+BMI_EPOCH = datetime.datetime(1970, 1, 1)
+# value that WOFOST's get_value leaves unchanged in the cells where it does not grow the crop;
+# not NaN, as get_value writes NaN in the other cells before emergence and after harvest
+INACTIVE = -9999.0
 
 
 def to_bmi(field: pcr.Field) -> np.ndarray:
@@ -43,9 +52,24 @@ def to_bmi(field: pcr.Field) -> np.ndarray:
     return np.ascontiguousarray(values).ravel()
 
 
+def from_bmi_time(seconds: float) -> datetime.date:
+    return (BMI_EPOCH + datetime.timedelta(seconds=seconds)).date()
+
+
+def set_config_option(config: str, key: str, value: str) -> str:
+    # set an option of WOFOST's configuration text, or add it if it is not there
+    line = f"{key}\t{value}"
+    config, count = re.subn(rf"(?m)^\s*{key}\s.*$", line, config)
+    if count == 0:
+        config = f"{line}\n{config}"
+    return config
+
+
 class WofostAdapter(CropModel):
 
-    def __init__(self, config_file: str):
+    def __init__(
+        self, config_file: str, start_date: datetime.date, end_date: datetime.date
+    ):
         self.model = pymt_wofost.WOFOST()
         self.config_file = pl.Path(config_file)
 
@@ -61,14 +85,62 @@ class WofostAdapter(CropModel):
         config = self.config_file.read_text()
         # Make sure BMI_COUPLING is set to COUPLED
         # TODO: remove once the WOFOST BMI library always runs coupled
-        config = re.sub(r"BMI_COUPLING\s.*", "BMI_COUPLING\tCOUPLED", config)
+        config = set_config_option(config, "BMI_COUPLING", "COUPLED")
+        # the coupling sets the simulation period to that of PCR-GLOBWB
+        config = set_config_option(config, "START_DATE", start_date.isoformat())
+        config = set_config_option(config, "END_DATE", end_date.isoformat())
 
         with tempfile.NamedTemporaryFile("w", suffix=".ini") as temp_file:
             temp_file.write(config)
             temp_file.flush()
             self.model.initialize(temp_file.name)
 
+        self.check_grid()
+
+    def check_grid(self):
+        # all WOFOST variables are on the same grid
+        grid = self.model.get_var_grid("in_precipitation")
+        rank = self.model.get_grid_rank(grid)
+        if rank != 2:
+            raise ValueError(f"WOFOST's grid has rank {rank}, PCR-GLOBWB's grid 2")
+
+        shape = np.zeros(rank, dtype=np.intc)
+        spacing = np.zeros(rank, dtype=np.float64)
+        origin = np.zeros(rank, dtype=np.float64)
+        self.model.get_grid_shape(grid, shape)
+        self.model.get_grid_spacing(grid, spacing)
+        self.model.get_grid_origin(grid, origin)
+
+        clone = pcr.clone()
+        cell_size = clone.cellSize()
+        clone_shape = (clone.nrRows(), clone.nrCols())
+        clone_origin = (
+            clone.north() - (clone.nrRows() - 0.5) * cell_size,
+            clone.west() + 0.5 * cell_size,
+        )
+
+        tolerance = GRID_TOLERANCE * cell_size
+        if (
+            tuple(shape) != clone_shape
+            or not np.allclose(spacing, cell_size, rtol=0.0, atol=tolerance)
+            or not np.allclose(origin, clone_origin, rtol=0.0, atol=tolerance)
+        ):
+            raise ValueError(
+                "WOFOST's grid (AREA_FILE) does not match the PCR-GLOBWB clone: "
+                f"shape {tuple(shape)} vs {clone_shape}, cell size {spacing[0]} vs "
+                f"{cell_size}, south-west cell centre (lat, lon) {tuple(origin)} vs "
+                f"{clone_origin}"
+            )
+
     def set_meteo(self, meteo: CropMeteoVars):
+        fields = {f.name: getattr(meteo, f.name) for f in dataclasses.fields(meteo)}
+        unavailable = [name for name, field in fields.items() if field is None]
+        if unavailable:
+            raise ValueError(
+                f"WOFOST needs meteo variables that are not available: {unavailable}; "
+                "give them as files in meteoOptions, or let Penman-Monteith derive them"
+            )
+
         # name: PCR-GLOBWB variable converted to WOFOST units
         forcing = {
             "in_precipitation": meteo.precipitation * M_TO_CM,  # cm day-1
@@ -83,7 +155,13 @@ class WofostAdapter(CropModel):
         for name, field in forcing.items():
             self.model.set_value(name, to_bmi(field))
 
-    def update(self):
+    def update(self, date: datetime.date):
+        current = from_bmi_time(self.model.get_current_time())
+        end = from_bmi_time(self.model.get_end_time())
+        if current != date:
+            raise RuntimeError(f"WOFOST is at {current}, PCR-GLOBWB at {date}")
+        if date > end:
+            raise RuntimeError(f"PCR-GLOBWB runs past WOFOST's end date {end}")
         self.model.update()
 
 
@@ -107,6 +185,25 @@ class WofostLandCoverAdapter(CropLandCoverModel):
 
     def setup(self, model: WofostAdapter):
         self.model = model.model
+
+    def get_active_cells(self) -> pcr.Field:
+        assert self.model is not None
+
+        # get_value only writes the cells where WOFOST grows the crop
+        values = np.full(self.shape, INACTIVE, dtype=np.float32)
+        try:
+            self.model.get_value(f"{self.name}_out_development_stage", values)
+        except RuntimeError as error:
+            raise ValueError(
+                f"WOFOST has no crop {self.name}: wofostCropName must match a "
+                "CROP_NAME in the WOFOST configuration"
+            ) from error
+        active = np.flipud(values != INACTIVE)
+        if not active.any():
+            logger.warning(f"WOFOST grows {self.name} in no cell")
+        return pcr.numpy2pcr(
+            pcr.Boolean, np.ascontiguousarray(active, dtype=np.uint8), 255
+        )
 
     def set_soil_params(self, params: Sequence[CropSoilParams]):
         # Effective saturation (-) to volumetric moisture (m3 m-3)
