@@ -353,15 +353,21 @@ class SoilAndTopoParameters:
                 self.poreSizeBetaLow030150 * 2.0 + self.clappAddCoeff
             )
 
-            self.effSatAtFieldCapUpp000005 = (
-                self.matricSuctionFC / self.airEntryValueUpp000005
-            ) ** (-1.0 / self.poreSizeBetaUpp000005)
-            self.effSatAtFieldCapUpp005030 = (
-                self.matricSuctionFC / self.airEntryValueUpp005030
-            ) ** (-1.0 / self.poreSizeBetaUpp005030)
-            self.effSatAtFieldCapLow030150 = (
-                self.matricSuctionFC / self.airEntryValueLow030150
-            ) ** (-1.0 / self.poreSizeBetaLow030150)
+            self.effSatAtFieldCapUpp000005 = pcr.cover(
+                (self.matricSuctionFC / self.airEntryValueUpp000005)
+                ** (-1.0 / self.poreSizeBetaUpp000005),
+                1.0,
+            )
+            self.effSatAtFieldCapUpp005030 = pcr.cover(
+                (self.matricSuctionFC / self.airEntryValueUpp005030)
+                ** (-1.0 / self.poreSizeBetaUpp005030),
+                1.0,
+            )
+            self.effSatAtFieldCapLow030150 = pcr.cover(
+                (self.matricSuctionFC / self.airEntryValueLow030150)
+                ** (-1.0 / self.poreSizeBetaLow030150),
+                1.0,
+            )
 
             self.kUnsatAtFieldCapUpp000005 = pcr.max(
                 0.0,
@@ -400,24 +406,36 @@ class SoilAndTopoParameters:
                 1.0,
             )
         if self.numberOfLayers == 3:
-            self.effSatAt50Upp000005 = (
-                self.matricSuction50 / self.airEntryValueUpp000005
-            ) ** (-1.0 / self.poreSizeBetaUpp000005)
-            self.effSatAt50Upp005030 = (
-                self.matricSuction50 / self.airEntryValueUpp005030
-            ) ** (-1.0 / self.poreSizeBetaUpp005030)
-            self.effSatAt50Low030150 = (
-                self.matricSuction50 / self.airEntryValueLow030150
-            ) ** (-1.0 / self.poreSizeBetaLow030150)
-            self.effSatAtWiltPointUpp000005 = (
-                self.matricSuctionWP / self.airEntryValueUpp000005
-            ) ** (-1.0 / self.poreSizeBetaUpp000005)
-            self.effSatAtWiltPointUpp005030 = (
-                self.matricSuctionWP / self.airEntryValueUpp005030
-            ) ** (-1.0 / self.poreSizeBetaUpp005030)
-            self.effSatAtWiltPointLow030150 = (
-                self.matricSuctionWP / self.airEntryValueLow030150
-            ) ** (-1.0 / self.poreSizeBetaLow030150)
+            self.effSatAt50Upp000005 = pcr.cover(
+                (self.matricSuction50 / self.airEntryValueUpp000005)
+                ** (-1.0 / self.poreSizeBetaUpp000005),
+                1.0,
+            )
+            self.effSatAt50Upp005030 = pcr.cover(
+                (self.matricSuction50 / self.airEntryValueUpp005030)
+                ** (-1.0 / self.poreSizeBetaUpp005030),
+                1.0,
+            )
+            self.effSatAt50Low030150 = pcr.cover(
+                (self.matricSuction50 / self.airEntryValueLow030150)
+                ** (-1.0 / self.poreSizeBetaLow030150),
+                1.0,
+            )
+            self.effSatAtWiltPointUpp000005 = pcr.cover(
+                (self.matricSuctionWP / self.airEntryValueUpp000005)
+                ** (-1.0 / self.poreSizeBetaUpp000005),
+                1.0,
+            )
+            self.effSatAtWiltPointUpp005030 = pcr.cover(
+                (self.matricSuctionWP / self.airEntryValueUpp005030)
+                ** (-1.0 / self.poreSizeBetaUpp005030),
+                1.0,
+            )
+            self.effSatAtWiltPointLow030150 = pcr.cover(
+                (self.matricSuctionWP / self.airEntryValueLow030150)
+                ** (-1.0 / self.poreSizeBetaLow030150),
+                1.0,
+            )
 
         # interflow parameter (TCL):
         if self.numberOfLayers == 2:

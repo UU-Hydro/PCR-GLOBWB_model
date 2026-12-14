@@ -171,15 +171,16 @@ class LandCover:
                 logger.warning("Old Improved Arno Scheme: no directRunoff reduction")
 
         # in Rens's original oldcalc script (2-layer model), the percolation percUpp (P1) can be negative;
-        # Edwin changed a few lines to avoid this (see updateSoilStates)
+        # Edwin changed a few lines to avoid this (see updateSoilStates); the option applies to the
+        # percolation into every soil layer below the top layer
         self.allowNegativePercolation = False
         if (
             "allowNegativePercolation" in self.iniItemsLC
             and self.iniItemsLC["allowNegativePercolation"] == "True"
         ):
             logger.warning(
-                "Allowing negative values of percolation percUpp (P1), as done in the oldcalc script of PCR-GLOBWB 1.0. \n"
-                "Note that this option is only relevant for the two layer soil model."
+                "Allowing negative percolation into the soil layers below the top layer (percUpp, P1), "
+                "as done in the oldcalc script of PCR-GLOBWB 1.0."
             )
             self.allowNegativePercolation = True
 
@@ -1743,6 +1744,9 @@ class LandCover:
                 / (self.parameters.thickUpp000005 + self.parameters.thickUpp005030)
                 - 1.0,
             )
+            self.gradientUpp000005Upp005030 = pcr.cover(
+                self.gradientUpp000005Upp005030, 0.0
+            )
             # between Upp005030 and Low030150
             self.gradientUpp005030Low030150 = pcr.max(
                 0.0,
@@ -1750,6 +1754,9 @@ class LandCover:
                 * (self.matricSuctionUpp005030 - self.matricSuctionLow030150)
                 / (self.parameters.thickUpp005030 + self.parameters.thickLow030150)
                 - 1.0,
+            )
+            self.gradientUpp005030Low030150 = pcr.cover(
+                self.gradientUpp005030Low030150, 0.0
             )
 
         # RvB: initialize satAreaFrac
@@ -2369,6 +2376,7 @@ class LandCover:
                 ),
                 0.0,
             )
+            ADJUST = pcr.cover(ADJUST, 0.0)
             self.actBareSoilEvap = ADJUST * self.actBareSoilEvap
             self.percUpp000005 = ADJUST * self.percUpp000005
             self.actTranspiUpp000005 = ADJUST * self.actTranspiUpp000005
@@ -2382,6 +2390,7 @@ class LandCover:
                 ),
                 0.0,
             )
+            ADJUST = pcr.cover(ADJUST, 0.0)
             self.percUpp005030 = ADJUST * self.percUpp005030
             self.actTranspiUpp005030 = ADJUST * self.actTranspiUpp005030
 
@@ -2394,6 +2403,7 @@ class LandCover:
                 ),
                 0.0,
             )
+            ADJUST = pcr.cover(ADJUST, 0.0)
             self.percLow030150 = ADJUST * self.percLow030150
             self.actTranspiLow030150 = ADJUST * self.actTranspiLow030150
             self.interflow = ADJUST * self.interflow
@@ -2536,28 +2546,40 @@ class LandCover:
             )
             # if necessary, reduce the percolation input
             percUpp005030 = self.percUpp005030
-            self.percUpp005030 = pcr.max(
-                0.0,
-                percUpp005030
-                - pcr.max(0.0, self.storLow030150 - self.parameters.storCapLow030150),
-            )
-            self.storLow030150 = self.storLow030150 - percUpp005030 + self.percUpp005030
-            # if necessary, reduce the capillary rise input
-            capRiseLow030150 = self.capRiseLow030150
-            self.capRiseLow030150 = pcr.max(
-                0.0,
-                capRiseLow030150
-                - pcr.max(0.0, self.storLow030150 - self.parameters.storCapLow030150),
-            )
-            self.storLow030150 = (
-                self.storLow030150 - capRiseLow030150 + self.capRiseLow030150
-            )
-            # if necessary, increase the interflow outflow
-            addInterflow = pcr.max(
-                0.0, self.storLow030150 - self.parameters.storCapLow030150
-            )
-            self.interflow += addInterflow
-            self.storLow030150 -= addInterflow
+            if self.allowNegativePercolation:
+                # as in Rens's oldcalc script (see the 2-layer model): the percolation can be negative
+                self.percUpp005030 = percUpp005030 - pcr.max(
+                    0.0, self.storLow030150 - self.parameters.storCapLow030150
+                )
+            else:
+                self.percUpp005030 = pcr.max(
+                    0.0,
+                    percUpp005030
+                    - pcr.max(
+                        0.0, self.storLow030150 - self.parameters.storCapLow030150
+                    ),
+                )
+                self.storLow030150 = (
+                    self.storLow030150 - percUpp005030 + self.percUpp005030
+                )
+                # if necessary, reduce the capillary rise input
+                capRiseLow030150 = self.capRiseLow030150
+                self.capRiseLow030150 = pcr.max(
+                    0.0,
+                    capRiseLow030150
+                    - pcr.max(
+                        0.0, self.storLow030150 - self.parameters.storCapLow030150
+                    ),
+                )
+                self.storLow030150 = (
+                    self.storLow030150 - capRiseLow030150 + self.capRiseLow030150
+                )
+                # if necessary, increase the interflow outflow
+                addInterflow = pcr.max(
+                    0.0, self.storLow030150 - self.parameters.storCapLow030150
+                )
+                self.interflow += addInterflow
+                self.storLow030150 -= addInterflow
 
             self.storLow030150 = pcr.min(
                 self.storLow030150, self.parameters.storCapLow030150
@@ -2577,23 +2599,38 @@ class LandCover:
             )
             # if necessary, reduce the percolation input
             percUpp000005 = self.percUpp000005
-            self.percUpp000005 = pcr.max(
-                0.0,
-                percUpp000005
-                - pcr.max(0.0, self.storUpp005030 - self.parameters.storCapUpp005030),
-            )
-            self.storUpp005030 = self.storUpp005030 - percUpp000005 + self.percUpp000005
-            # if necessary, reduce the capillary rise input
-            capRiseUpp005030 = self.capRiseUpp005030
-            self.capRiseUpp005030 = pcr.max(
-                0.0,
-                capRiseUpp005030
-                - pcr.max(0.0, self.storUpp005030 - self.parameters.storCapUpp005030),
-            )
-            self.storUpp005030 = (
-                self.storUpp005030 - capRiseUpp005030 + self.capRiseUpp005030
-            )
-            # if necessary, introduce interflow outflow
+            if self.allowNegativePercolation:
+                # as in Rens's oldcalc script (see the 2-layer model): the percolation can be negative
+                self.percUpp000005 = percUpp000005 - pcr.max(
+                    0.0, self.storUpp005030 - self.parameters.storCapUpp005030
+                )
+                self.storUpp005030 = pcr.min(
+                    self.storUpp005030, self.parameters.storCapUpp005030
+                )
+            else:
+                self.percUpp000005 = pcr.max(
+                    0.0,
+                    percUpp000005
+                    - pcr.max(
+                        0.0, self.storUpp005030 - self.parameters.storCapUpp005030
+                    ),
+                )
+                self.storUpp005030 = (
+                    self.storUpp005030 - percUpp000005 + self.percUpp000005
+                )
+                # if necessary, reduce the capillary rise input
+                capRiseUpp005030 = self.capRiseUpp005030
+                self.capRiseUpp005030 = pcr.max(
+                    0.0,
+                    capRiseUpp005030
+                    - pcr.max(
+                        0.0, self.storUpp005030 - self.parameters.storCapUpp005030
+                    ),
+                )
+                self.storUpp005030 = (
+                    self.storUpp005030 - capRiseUpp005030 + self.capRiseUpp005030
+                )
+            # if necessary, introduce interflow outflow (none with negative percolation)
             self.interflowUpp005030 = pcr.max(
                 0.0, self.storUpp005030 - self.parameters.storCapUpp005030
             )
