@@ -4,12 +4,38 @@ import logging
 import pcraster as pcr
 
 from pcrglobwb.common import virtualOS as vos
+from pcrglobwb.crops import CropLandCoverModel, CropSoilParams, CropSoilVars
 from pcrglobwb.ncConverter import PCR2netCDF
 
 logger = logging.getLogger(__name__)
 
+# name suffixes of the soil layers, top to bottom, per number of layers
+SOIL_LAYERS = {2: ["Upp", "Low"], 3: ["Upp000005", "Upp005030", "Low030150"]}
+
 
 class LandCover:
+
+    def get_crop_soil_params(self) -> list[CropSoilParams]:
+        return [
+            CropSoilParams(
+                thickness=getattr(self.parameters, f"thick{layer}"),
+                saturated_moisture=getattr(self.parameters, f"satVolMoistCont{layer}"),
+                residual_moisture=getattr(self.parameters, f"resVolMoistCont{layer}"),
+                effective_saturation_at_field_capacity=getattr(
+                    self.parameters, f"effSatAtFieldCap{layer}"
+                ),
+                effective_saturation_at_wilting_point=getattr(
+                    self.parameters, f"effSatAtWiltPoint{layer}"
+                ),
+            )
+            for layer in SOIL_LAYERS[self.numberOfLayers]
+        ]
+
+    def get_crop_soil_vars(self) -> list[CropSoilVars]:
+        return [
+            CropSoilVars(storage=getattr(self, f"stor{layer}"))
+            for layer in SOIL_LAYERS[self.numberOfLayers]
+        ]
 
     def __init__(
         self,
@@ -35,6 +61,17 @@ class LandCover:
         # configuration of this land cover type
         self.iniItemsLC = iniItems.__getattribute__(nameOfSectionInIniFile)
         self.name = self.iniItemsLC["name"]
+
+        # crop simulated by WOFOST on this land cover type
+        self.wofost: CropLandCoverModel | None = None
+        if (
+            "wofostCropName" in self.iniItemsLC
+            and self.iniItemsLC["wofostCropName"] != "None"
+        ):
+            # imported here, so that runs without crops do not need pymt_wofost
+            from pcrglobwb.wofost import WofostLandCoverAdapter
+
+            self.wofost = WofostLandCoverAdapter(self.iniItemsLC["wofostCropName"])
 
         self.includeIrrigation = False
         if iniItems.waterDemandOptions["includeIrrigation"] == "True":
@@ -277,37 +314,42 @@ class LandCover:
                 self.iniItemsLC
             )
 
-        # crop coefficient files
-        self.cropCoefficientNC = vos.getFullPath(
-            self.iniItemsLC["cropCoefficientNC"], self.inputDir
-        )
-
-        # interception capacity and cover fraction files
-        if "interceptCapNC" in self.iniItemsLC and "coverFractionNC" in self.iniItemsLC:
-            self.interceptCapNC = vos.getFullPath(
-                self.iniItemsLC["interceptCapNC"], self.inputDir
-            )
-            self.coverFractionNC = vos.getFullPath(
-                self.iniItemsLC["coverFractionNC"], self.inputDir
-            )
+        # crop coefficient, interception capacity and cover fraction files; not read for land
+        # covers with a WOFOST crop, where these follow from WOFOST's leaf area index
+        self.cropCoefficientNC = None
+        self.interceptCapNC = None
+        self.coverFractionNC = None
+        if self.wofost is not None:
+            ignored = [
+                key
+                for key in ["cropCoefficientNC", "interceptCapNC", "coverFractionNC"]
+                if self.iniItemsLC.get(key, "None") != "None"
+            ]
+            if ignored:
+                logger.warning(
+                    f"{', '.join(ignored)} of the landCover type {self.name} are ignored: WOFOST simulates its crop"
+                )
         else:
-            logger.warning(
-                f"The netcdf files for interceptCapNC (interception capacity) and/or coverFraction (canopy cover fraction) are NOT defined for the landCover type: {self.name}\n"
-                "This run assumes zero canopy interception capacity for this run, UNLESS minInterceptCap (minimum interception capacity) is bigger than zero.\n"
-            )
-            self.coverFractionNC = None
-            self.interceptCapNC = None
+            if self.iniItemsLC.get("cropCoefficientNC", "None") != "None":
+                self.cropCoefficientNC = vos.getFullPath(
+                    self.iniItemsLC["cropCoefficientNC"], self.inputDir
+                )
 
-        if (
-            "coverFractionNC" in self.iniItemsLC
-            and self.iniItemsLC["coverFractionNC"] == "None"
-        ):
-            self.coverFractionNC = None
-        if (
-            "interceptCapNC" in self.iniItemsLC
-            and self.iniItemsLC["interceptCapNC"] == "None"
-        ):
-            self.interceptCapNC = None
+            if (
+                self.iniItemsLC.get("interceptCapNC", "None") != "None"
+                and self.iniItemsLC.get("coverFractionNC", "None") != "None"
+            ):
+                self.interceptCapNC = vos.getFullPath(
+                    self.iniItemsLC["interceptCapNC"], self.inputDir
+                )
+                self.coverFractionNC = vos.getFullPath(
+                    self.iniItemsLC["coverFractionNC"], self.inputDir
+                )
+            else:
+                logger.warning(
+                    f"The netcdf files for interceptCapNC (interception capacity) and/or coverFraction (canopy cover fraction) are NOT defined for the landCover type: {self.name}\n"
+                    "This run assumes zero canopy interception capacity for this run, UNLESS minInterceptCap (minimum interception capacity) is bigger than zero.\n"
+                )
 
         # netCDF output
         options = self.iniItemsLC
@@ -972,8 +1014,20 @@ class LandCover:
             # parameters at which transpiration is halved (sets effSatAt50 and effPoreSizeBetaAt50)
             self.calculateParametersAtHalfTranspiration()
 
+        # outputs of the crop model, updated by the land surface before this call; missing
+        # values where no crop is growing
+        crop = None
+        if self.wofost is not None:
+            crop = self.wofost.outputs
+            if crop is None:
+                raise RuntimeError(
+                    f"WOFOST has no outputs for the landCover type {self.name}"
+                )
+
         # crop coefficient
-        if self.iniItemsLC["cropCoefficientNC"] == "None":
+        if crop is not None:
+            cropKC = pcr.cover(crop.crop_coefficient, 0.0)
+        elif self.cropCoefficientNC is None:
             cropKC = pcr.ifthen(self.landmask, pcr.spatial(pcr.scalar(0.0)))
         else:
             cropKC = pcr.cover(
@@ -991,13 +1045,20 @@ class LandCover:
         )
         self.cropKC = pcr.max(cropKC, self.minCropKC)
 
-        # root depth, with the crop coefficient as a proxy for root development
+        # root depth, with the crop coefficient as a proxy for root development; simulated by the
+        # crop model where it grows a crop
         self.rootDepth = self.maxRootDepth * pcr.min(1.0, self.cropKC)
+        if crop is not None:
+            self.rootDepth = pcr.cover(crop.root_depth, self.rootDepth)
 
         # interception capacity and cover fraction
         interceptCap = pcr.scalar(self.minInterceptCap)
         coverFraction = pcr.scalar(1.0)
-        if self.interceptCapNC is not None and self.coverFractionNC is not None:
+        if crop is not None:
+            coverFraction = pcr.cover(crop.cover_fraction, 0.0)
+            # Rens: ICC[TYPE] = CFRAC[TYPE]*INTCMAX[TYPE]
+            interceptCap = coverFraction * pcr.cover(crop.interception_capacity, 0.0)
+        elif self.interceptCapNC is not None and self.coverFractionNC is not None:
             interceptCap = pcr.cover(
                 vos.netcdf2PCRobjClone(
                     self.interceptCapNC,
@@ -1207,16 +1268,37 @@ class LandCover:
 
     def getPotET(self, meteo, currTimeStep):
 
-        # potential ET (m/day)
-        self.totalPotET = pcr.ifthen(self.landmask, self.cropKC * meteo.referencePotET)
+        if self.wofost is None:
+            # potential ET (m/day)
+            self.totalPotET = pcr.ifthen(
+                self.landmask, self.cropKC * meteo.referencePotET
+            )
 
-        # potential bare soil evaporation and transpiration (m/day)
-        self.potBareSoilEvap = pcr.ifthen(
-            self.landmask, self.minCropKC * meteo.referencePotET
-        )
-        self.potTranspiration = pcr.max(
-            0.0, pcr.ifthen(self.landmask, self.totalPotET - self.potBareSoilEvap)
-        )
+            # potential bare soil evaporation and transpiration (m/day)
+            self.potBareSoilEvap = pcr.ifthen(
+                self.landmask, self.minCropKC * meteo.referencePotET
+            )
+            self.potTranspiration = pcr.max(
+                0.0, pcr.ifthen(self.landmask, self.totalPotET - self.potBareSoilEvap)
+            )
+        else:
+            crop = self.wofost.outputs
+
+            # potential bare soil evaporation and transpiration (m/day) of the crop model
+            # where it grows a crop; otherwise bare soil as in PCR-GLOBWB
+            potBareSoilEvap = pcr.cover(
+                crop.potential_bare_soil_evaporation,
+                self.minCropKC * meteo.referencePotET,
+            )
+            potTranspiration = pcr.cover(crop.potential_transpiration, 0.0)
+
+            self.potBareSoilEvap = pcr.ifthen(
+                self.landmask, pcr.max(0.0, potBareSoilEvap)
+            )
+            self.potTranspiration = pcr.ifthen(
+                self.landmask, pcr.max(0.0, potTranspiration)
+            )
+            self.totalPotET = self.potBareSoilEvap + self.potTranspiration
 
         if self.debugWaterBalance:
             vos.waterBalanceCheck(
@@ -1973,6 +2055,11 @@ class LandCover:
         # Edwin (23 March 2015): no transpiration reduction in irrigated areas
         if self.irrigationType is not None and self.includeIrrigation:
             relActTranspiration = pcr.scalar(1.0)
+
+        # the crop model's water stress replaces the reduction above, also in irrigated areas;
+        # no transpiration where it grows no crop (its potential transpiration is zero there)
+        if self.wofost is not None:
+            relActTranspiration = pcr.cover(self.wofost.outputs.water_stress, 0.0)
 
         # partition potential transpiration (based on Rens's oldcalc script of 30 July 2015)
         if self.numberOfLayers == 2:

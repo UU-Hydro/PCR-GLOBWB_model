@@ -1,5 +1,6 @@
 import datetime
 import logging
+import os
 from copy import deepcopy
 
 import pcraster as pcr
@@ -7,6 +8,7 @@ import pcraster as pcr
 from pcrglobwb import landCover as lc
 from pcrglobwb import parameterSoilAndTopo as parSoilAndTopo
 from pcrglobwb.common import virtualOS as vos
+from pcrglobwb.crops import CropMeteoVars, CropModel
 from pcrglobwb.ncConverter import PCR2netCDF
 from pcrglobwb.water_demand import main_water_demand as water_demand
 from pcrglobwb.water_management import main_water_management as water_management
@@ -258,6 +260,28 @@ class LandSurface:
                 self.soil_topo_parameters[coverType],
                 self.landmask,
             )
+
+        # crop model (WOFOST) for the land cover types that simulate a crop
+        self.wofost: CropModel | None = None
+        self.wofostLandCovers = [
+            landCover
+            for landCover in self.landCoverObj.values()
+            if landCover.wofost is not None
+        ]
+        if self.wofostLandCovers:
+            # imported here, so that runs without crops do not need pymt_wofost
+            from pcrglobwb.wofost import WofostAdapter
+
+            # relative to the directory of the ini file; the model runs in another directory
+            configuration_file = os.path.join(
+                os.path.dirname(os.path.abspath(iniItems.iniFileName)),
+                iniItems.landSurfaceOptions["configuration_file_for_wofost"],
+            )
+            self.wofost = WofostAdapter(configuration_file)
+
+            for landCover in self.wofostLandCovers:
+                landCover.wofost.setup(self.wofost)
+                landCover.wofost.set_soil_params(landCover.get_crop_soil_params())
 
         # rescale the land cover fractions; by default they are always corrected (total of all fractions = 1)
         self.noLandCoverFractionCorrection = False
@@ -1062,10 +1086,33 @@ class LandSurface:
             + water_management.allocated_demand_per_sector_desalwater[sector]
         )
 
+    def update_crop_model(self, meteo):
+        logger.info("Updating the crop model (WOFOST)")
+        self.wofost.set_meteo(
+            CropMeteoVars(
+                precipitation=meteo.precipitation,
+                minimum_temperature=meteo.air_temperature_min,
+                maximum_temperature=meteo.air_temperature_max,
+                wind_speed=meteo.wind_speed_10m,
+                shortwave_radiation=meteo.down_shortwave_radiation,
+                vapour_pressure=meteo.vapour_pressure,
+            )
+        )
+        for landCover in self.wofostLandCovers:
+            landCover.wofost.set_soil_vars(landCover.get_crop_soil_vars())
+        self.wofost.update()
+        for landCover in self.wofostLandCovers:
+            landCover.wofost.get_outputs()
+
     def update(self, meteo, groundwater, routing, currTimeStep):
         # set the land cover parameters per land cover type: fracVegCover, arnoBeta, rootZoneWaterStorageMin,
         # rootZoneWaterStorageRange, maxRootDepth, adjRootFrUpp, adjRootFrLow, effSatAt50, effPoreSizeBetaAt50,
         # cropKc, coverFraction and interceptCap
+
+        # run the crop model with today's meteo on the soil states at the end of the previous
+        # day; set_land_cover_parameters and getPotET use its outputs
+        if self.wofost is not None:
+            self.update_crop_model(meteo)
 
         for coverType in self.coverTypes:
             logger.info(f"Setting land cover parameters: {coverType}")
