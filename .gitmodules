@@ -3,3 +3,7 @@
 	url = https://github.com/vanjaarsveldbarry/GLOBGM.git
 	branch = globgm_RAWS
 	shallow = true
+[submodule "external/wofost"]
+	path = external/wofost
+	url = https://github.com/BramDr/wofost_c_bmi.git
+	shallow = true
