@@ -55,6 +55,11 @@ class CropModel(ABC):
         # simulate the given day; raises an error if the crop model is at another date
         ...
 
+    @abstractmethod
+    def finalize(self) -> None:
+        # end the simulation (closes the output files); safe to call more than once
+        ...
+
 
 class CropLandCoverModel(ABC):
     # outputs of the last get_outputs; None before the first one

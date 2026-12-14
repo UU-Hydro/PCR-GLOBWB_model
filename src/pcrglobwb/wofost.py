@@ -66,16 +66,29 @@ def set_config_option(config: str, key: str, value: str) -> str:
 
 
 class WofostAdapter(CropModel):
+    # WOFOST keeps its state in global variables of the C library: one simulation at a time
+    _running: WofostAdapter | None = None
 
     def __init__(
-        self, config_file: str, start_date: datetime.date, end_date: datetime.date
+        self,
+        config_file: str,
+        start_date: datetime.date,
+        end_date: datetime.date,
+        output_directory: str,
     ):
+        if WofostAdapter._running is not None:
+            raise RuntimeError(
+                "a WOFOST simulation is still running: finalize it before starting another"
+            )
+
         self.model = pymt_wofost.WOFOST()
         self.config_file = pl.Path(config_file)
+        self.output_directory = pl.Path(output_directory)
 
-        component_name = self.model.get_component_name()
+        self.component_name = self.model.get_component_name()
         logger.info(
-            f"Initializing {component_name} with configuration file {self.config_file}"
+            f"Initializing {self.component_name} with configuration file {self.config_file}, "
+            f"from {start_date} to {end_date}, output to {self.output_directory}"
         )
 
         if not self.config_file.is_file():
@@ -86,16 +99,29 @@ class WofostAdapter(CropModel):
         # Make sure BMI_COUPLING is set to COUPLED
         # TODO: remove once the WOFOST BMI library always runs coupled
         config = set_config_option(config, "BMI_COUPLING", "COUPLED")
-        # the coupling sets the simulation period to that of PCR-GLOBWB
+        # the coupling sets the simulation period and output directory to those of PCR-GLOBWB
         config = set_config_option(config, "START_DATE", start_date.isoformat())
         config = set_config_option(config, "END_DATE", end_date.isoformat())
+        # WOFOST does not create parent directories
+        self.output_directory.mkdir(parents=True, exist_ok=True)
+        config = set_config_option(
+            config, "OUTPUT_DIRECTORY", str(self.output_directory)
+        )
 
         with tempfile.NamedTemporaryFile("w", suffix=".ini") as temp_file:
             temp_file.write(config)
             temp_file.flush()
             self.model.initialize(temp_file.name)
+        WofostAdapter._running = self
 
         self.check_grid()
+
+    def finalize(self):
+        if WofostAdapter._running is not self:
+            return
+        logger.info(f"Finalizing {self.component_name}")
+        self.model.finalize()
+        WofostAdapter._running = None
 
     def check_grid(self):
         # all WOFOST variables are on the same grid

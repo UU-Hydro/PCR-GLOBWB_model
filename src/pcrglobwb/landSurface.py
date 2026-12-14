@@ -94,7 +94,7 @@ class LandSurface:
 
         return result
 
-    def __init__(self, iniItems, landmask, initialState=None):
+    def __init__(self, iniItems, landmask, currTimeStep, initialState=None):
 
         self.tmpDir = iniItems.tmpDir
         self.inputDir = iniItems.globalOptions["inputDir"]
@@ -277,10 +277,15 @@ class LandSurface:
                 os.path.dirname(os.path.abspath(iniItems.iniFileName)),
                 iniItems.landSurfaceOptions["configuration_file_for_wofost"],
             )
+
+            # TODO: carry the crop states over once WOFOST can save and restore them
+
+            # with the netCDF output of PCR-GLOBWB, so that spin-up output is handled the same
             self.wofost = WofostAdapter(
                 configuration_file,
-                datetime.date.fromisoformat(iniItems.globalOptions["startTime"]),
-                datetime.date.fromisoformat(iniItems.globalOptions["endTime"]),
+                currTimeStep.startTime,
+                currTimeStep.endTime,
+                os.path.join(iniItems.outNCDir, "wofost"),
             )
 
             for landCover in self.wofostLandCovers:
@@ -367,7 +372,7 @@ class LandSurface:
                     )
 
         # initial conditions (per land cover type)
-        self.getInitialConditions(iniItems, initialState)
+        self.getInitialConditions(iniItems, currTimeStep, initialState)
 
         self.water_demand = water_demand.WaterDemand(
             iniItems, landmask, self.coverTypes, self.landCoverObj
@@ -528,14 +533,16 @@ class LandSurface:
                         "undefined",
                     )
 
-    def getInitialConditions(self, iniItems, iniConditions=None):
+    def getInitialConditions(self, iniItems, currTimeStep, iniConditions=None):
 
-        starting_year = int(iniItems.globalOptions["startTime"][0:4])
+        # the start of this run: spin-up runs start on 1 January, whatever startTime is
+        starting_year = currTimeStep.startTime.year
 
         # check whether the run starts on 1 January
-        start_on_1_Jan = False
-        if iniItems.globalOptions["startTime"][-5:] == "01-01":
-            start_on_1_Jan = True
+        start_on_1_Jan = (currTimeStep.startTime.month, currTimeStep.startTime.day) == (
+            1,
+            1,
+        )
 
         # whether to consider the land cover fractions of the previous year
         consider_previous_year_land_cover_fraction = False
@@ -1101,6 +1108,10 @@ class LandSurface:
             ]
             + water_management.allocated_demand_per_sector_desalwater[sector]
         )
+
+    def finalize(self):
+        if self.wofost is not None:
+            self.wofost.finalize()
 
     def update_crop_model(self, meteo, currTimeStep):
         logger.info("Updating the crop model (WOFOST)")
