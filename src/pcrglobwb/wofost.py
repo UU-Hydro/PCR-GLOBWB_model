@@ -20,6 +20,7 @@ from pcrglobwb.crops import (
     CropOutputs,
     CropSoilParams,
     CropSoilVars,
+    CropStates,
 )
 
 logger = logging.getLogger(__name__)
@@ -56,13 +57,10 @@ def from_bmi_time(seconds: float) -> datetime.date:
     return (BMI_EPOCH + datetime.timedelta(seconds=seconds)).date()
 
 
-def set_config_option(config: str, key: str, value: str) -> str:
-    # set an option of WOFOST's configuration text, or add it if it is not there
-    line = f"{key}\t{value}"
-    config, count = re.subn(rf"(?m)^\s*{key}\s.*$", line, config)
-    if count == 0:
-        config = f"{line}\n{config}"
-    return config
+def set_config_option(config: str, key: str, value: str | None) -> str:
+    # set an option of WOFOST's configuration text; None removes it
+    config = re.sub(rf"(?m)^[ \t]*{key}[ \t].*\n?", "", config)
+    return config if value is None else f"{key}\t{value}\n{config}"
 
 
 class WofostAdapter(CropModel):
@@ -75,6 +73,9 @@ class WofostAdapter(CropModel):
         start_date: datetime.date,
         end_date: datetime.date,
         output_directory: str,
+        state_directory: str,
+        monthly_states: bool = False,
+        initial_states: CropStates | None = None,
     ):
         if WofostAdapter._running is not None:
             raise RuntimeError(
@@ -84,6 +85,7 @@ class WofostAdapter(CropModel):
         self.model = pymt_wofost.WOFOST()
         self.config_file = pl.Path(config_file)
         self.output_directory = pl.Path(output_directory)
+        self.state_directory = pl.Path(state_directory)
 
         self.component_name = self.model.get_component_name()
         logger.info(
@@ -96,14 +98,29 @@ class WofostAdapter(CropModel):
                 f"WOFOST configuration file does not exist: {config_file}"
             )
         config = self.config_file.read_text()
-        # the coupling sets the simulation period and output directory to those of PCR-GLOBWB
-        config = set_config_option(config, "START_DATE", start_date.isoformat())
-        config = set_config_option(config, "END_DATE", end_date.isoformat())
         # WOFOST does not create parent directories
         self.output_directory.mkdir(parents=True, exist_ok=True)
-        config = set_config_option(
-            config, "OUTPUT_DIRECTORY", str(self.output_directory)
-        )
+        self.state_directory.mkdir(parents=True, exist_ok=True)
+        # the coupling sets the simulation period, output and states to those of PCR-GLOBWB
+        options = {
+            "START_DATE": start_date.isoformat(),
+            "END_DATE": end_date.isoformat(),
+            "OUTPUT_DIRECTORY": str(self.output_directory),
+            "STATE_DIRECTORY": str(self.state_directory),
+            "STATE_INTERVAL": "MONTHLY" if monthly_states else "YEARLY",
+            "RESTART_DIRECTORY": None,
+            "RESTART_DATE": None,
+        }
+        if initial_states is not None:
+            self.check_states(initial_states)
+            logger.info(
+                f"{self.component_name} starts from the states of {initial_states.date} "
+                f"in {initial_states.directory}"
+            )
+            options["RESTART_DIRECTORY"] = str(initial_states.directory)
+            options["RESTART_DATE"] = initial_states.date.isoformat()
+        for key, value in options.items():
+            config = set_config_option(config, key, value)
 
         with tempfile.NamedTemporaryFile("w", suffix=".ini") as temp_file:
             temp_file.write(config)
@@ -117,8 +134,21 @@ class WofostAdapter(CropModel):
         if WofostAdapter._running is not self:
             return
         logger.info(f"Finalizing {self.component_name}")
+        # WOFOST's current time is the day after the last simulated one
+        last_date = from_bmi_time(self.model.get_current_time()) - datetime.timedelta(
+            days=1
+        )
         self.model.finalize()
         WofostAdapter._running = None
+        self.states = CropStates(str(self.state_directory), last_date)
+
+    @staticmethod
+    def check_states(states: CropStates):
+        # an error within WOFOST ends the process without a traceback
+        if not any(pl.Path(states.directory).glob(f"*_{states.date}.nc")):
+            raise FileNotFoundError(
+                f"no WOFOST states of {states.date} in {states.directory}"
+            )
 
     def check_grid(self):
         # all WOFOST variables are on the same grid
@@ -230,7 +260,7 @@ class WofostLandCoverAdapter(CropLandCoverModel):
 
     def set_soil_params(self, params: Sequence[CropSoilParams]):
         assert self.model is not None
-        
+
         # Effective saturation (-) to volumetric moisture (m3 m-3)
         def volumetric(p: CropSoilParams, saturation: pcr.Field) -> pcr.Field:
             return p.residual_moisture + saturation * (

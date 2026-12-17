@@ -8,7 +8,7 @@ import pcraster as pcr
 from pcrglobwb import landCover as lc
 from pcrglobwb import parameterSoilAndTopo as parSoilAndTopo
 from pcrglobwb.common import virtualOS as vos
-from pcrglobwb.crops import CropMeteoVars, CropModel
+from pcrglobwb.crops import CropMeteoVars, CropModel, CropStates
 from pcrglobwb.ncConverter import PCR2netCDF
 from pcrglobwb.water_demand import main_water_demand as water_demand
 from pcrglobwb.water_management import main_water_management as water_management
@@ -278,19 +278,22 @@ class LandSurface:
                 iniItems.landSurfaceOptions["configuration_file_for_wofost"],
             )
 
-            # TODO: carry the crop states over once WOFOST can save and restore them
-
             # with the netCDF output of PCR-GLOBWB, so that spin-up output is handled the same
             self.wofost = WofostAdapter(
                 configuration_file,
                 currTimeStep.startTime,
                 currTimeStep.endTime,
                 os.path.join(iniItems.outNCDir, "wofost"),
+                os.path.join(iniItems.endStateDir, "wofost"),
+                iniItems.reportingOptions.get("save_monthly_end_states") == "True",
+                self.get_initial_crop_states(iniItems, currTimeStep, initialState),
             )
 
             for landCover in self.wofostLandCovers:
                 landCover.wofost.setup(self.wofost)
                 landCover.wofost.set_soil_params(landCover.get_crop_soil_params())
+                # the root depth of the initial states, for the soil of the first day
+                landCover.wofost.get_outputs()
 
                 # WOFOST needs meteo and soil inputs in all cells where it grows the crop
                 outside = pcr.pcrand(
@@ -532,6 +535,31 @@ class LandSurface:
                         var,
                         "undefined",
                     )
+
+    def get_initial_crop_states(self, iniItems, currTimeStep, iniConditions=None):
+        # None: start without crops in the field
+        start = currTimeStep.startTime
+        if iniConditions is not None:
+            # spin-up runs end on 31 December
+            if (start.month, start.day) != (1, 1):
+                logger.warning(
+                    f"The run starts on {start}: the crops of the spin-up are not used"
+                )
+                return None
+            return iniConditions["wofost"]
+
+        directory = iniItems.landSurfaceOptions.get("wofostStateDirIni", "None")
+        date = iniItems.landSurfaceOptions.get("wofostStateDateIni", "None")
+        if directory == "None" and date == "None":
+            return None
+        if directory == "None" or date == "None":
+            raise ValueError(
+                "wofostStateDirIni and wofostStateDateIni must be given together"
+            )
+        return CropStates(
+            vos.getFullPath(directory, self.inputDir),
+            datetime.date.fromisoformat(date),
+        )
 
     def getInitialConditions(self, iniItems, currTimeStep, iniConditions=None):
 

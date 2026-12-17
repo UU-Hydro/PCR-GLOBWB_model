@@ -26,6 +26,7 @@ WEATHER_FILE            WINDSPEED   NOT/USED/WHEN/COUPLED.nc    sfcwind     M_PE
 WEATHER_FILE            VAPOUR      NOT/USED/WHEN/COUPLED.nc    vp          HPA
 
 IGNORE_NUTRIENT_STRESS  TRUE
+IGNORE_OXYGEN_STRESS    TRUE
 
 # Irrigated rice, simulated on the irrPaddy land cover type
 CROP_NAME       irrPaddy
@@ -50,7 +51,7 @@ DOMAIN_FILE     PLANT_DATE  /eejit/home/dropp003/pcrglobwb_wofost/data/wofost/sp
 # the cultivar per cell: WOFOST grows the crop in the MASK_FILE cells that have one
 DOMAIN_FILE     CULTIVAR    /eejit/home/dropp003/pcrglobwb_wofost/data/wofost/spatial/Data/Global/Rice1_three_irr_prod_cultivar.nc   Band1
 # WOFOST's own netCDF output (OUTPUT_DIRECTORY/<crop>_<variable>.nc); also available: ROOT_BIOMASS,
-# LEAVES_BIOMASS, STEMS_BIOMASS, ROOT_DEAD, LEAVES_DEAD, STEMS_DEAD, STRESS, HEAT_STRESS,
+# LEAVES_BIOMASS, STEMS_BIOMASS, ROOT_DEAD, LEAVES_DEAD, STEMS_DEAD,
 # NUTRIENT_STRESS and the N, P and K contents per organ (e.g. STORAGE_N_CONTENT)
 OUTPUT_TYPE     GROWTH_DAY
 OUTPUT_TYPE     DEVELOPMENT

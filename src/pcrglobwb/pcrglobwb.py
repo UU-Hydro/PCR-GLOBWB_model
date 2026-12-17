@@ -328,6 +328,9 @@ class PCRGlobWB:
         result["landSurface"] = self.landSurface.getState()
         result["groundwater"] = self.groundwater.getState()
         result["routing"] = self.routing.getState()
+        # WOFOST writes its own states: only where they are
+        if self.landSurface.wofost is not None:
+            result["wofost"] = self.landSurface.wofost.states
 
         return result
 

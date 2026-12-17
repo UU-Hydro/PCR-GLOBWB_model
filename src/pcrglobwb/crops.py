@@ -46,7 +46,17 @@ class CropOutputs:
     adjusted_depletion_factor: pcr.Field  # 0-1, soil water depletion fraction
 
 
+@dataclass(frozen=True)
+class CropStates:
+    # states that the crop model wrote at the end of the day
+    directory: str
+    date: datetime.date
+
+
 class CropModel(ABC):
+    # last written states; None until the simulation is finalized
+    states: CropStates | None = None
+
     @abstractmethod
     def set_meteo(self, meteo: CropMeteoVars) -> None: ...
 
