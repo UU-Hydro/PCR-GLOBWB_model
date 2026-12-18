@@ -647,11 +647,7 @@ class WaterBodies:
         )
         # (m3)
         resvOutflow = reductionFactor * avgOutflow * length_of_time_step
-
-        # maximum release <= average inflow (especially in dry conditions) (m3)
-        resvOutflow = pcr.max(
-            0, pcr.min(resvOutflow, self.avgInflow * length_of_time_step)
-        )
+        resvOutflow = pcr.max(0, resvOutflow)
 
         # downstream demand (m3/s), reduced if storage < lower limit
         reductionFactor = vos.getValDivZero(
