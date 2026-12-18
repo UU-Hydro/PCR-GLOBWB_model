@@ -141,6 +141,9 @@ class WofostAdapter(CropModel):
         self.model.finalize()
         WofostAdapter._running = None
         self.states = CropStates(str(self.state_directory), last_date)
+        logger.info(
+            f"{self.component_name} saved its states of {last_date} in {self.state_directory}"
+        )
 
     @staticmethod
     def check_states(states: CropStates):
@@ -254,6 +257,8 @@ class WofostLandCoverAdapter(CropLandCoverModel):
         active = np.flipud(values != INACTIVE)
         if not active.any():
             logger.warning(f"WOFOST grows {self.name} in no cell")
+        else:
+            logger.info(f"WOFOST grows {self.name} in {int(active.sum())} cells")
         return pcr.numpy2pcr(
             pcr.Boolean, np.ascontiguousarray(active, dtype=np.uint8), 255
         )

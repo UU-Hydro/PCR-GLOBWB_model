@@ -290,6 +290,7 @@ class LandSurface:
             )
 
             for landCover in self.wofostLandCovers:
+                logger.info(f"Setting up the crop model (WOFOST): {landCover.name}")
                 landCover.wofost.setup(self.wofost)
                 landCover.wofost.set_soil_params(landCover.get_crop_soil_params())
                 # the root depth of the initial states, for the soil of the first day
@@ -551,6 +552,7 @@ class LandSurface:
         directory = iniItems.landSurfaceOptions.get("wofostStateDirIni", "None")
         date = iniItems.landSurfaceOptions.get("wofostStateDateIni", "None")
         if directory == "None" and date == "None":
+            logger.info("The crop model (WOFOST) starts without crops in the field")
             return None
         if directory == "None" or date == "None":
             raise ValueError(
@@ -1154,11 +1156,15 @@ class LandSurface:
             )
         )
         for landCover in self.wofostLandCovers:
+            logger.info(
+                f"Setting the soil water of the crop model (WOFOST): {landCover.name}"
+            )
             landCover.wofost.set_soil_vars(landCover.get_crop_soil_vars())
         self.wofost.update(
             datetime.date(currTimeStep.year, currTimeStep.month, currTimeStep.day)
         )
         for landCover in self.wofostLandCovers:
+            logger.info(f"Reading the crop model (WOFOST) outputs: {landCover.name}")
             landCover.wofost.get_outputs()
 
     def update(self, meteo, groundwater, routing, currTimeStep):
