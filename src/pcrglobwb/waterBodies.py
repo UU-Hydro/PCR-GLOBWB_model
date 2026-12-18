@@ -641,8 +641,7 @@ class WaterBodies:
                 pcr.max(
                     0.0, self.waterBodyStorage - self.minResvrFrac * self.waterBodyCap
                 )
-                / (self.maxResvrFrac - self.minResvrFrac)
-                * self.waterBodyCap,
+                / ((self.maxResvrFrac - self.minResvrFrac) * self.waterBodyCap),
             ),
             0.0,
         )
