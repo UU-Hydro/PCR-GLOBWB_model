@@ -1431,41 +1431,42 @@ class LandCover:
         self.actualET += self.actSnowFreeWaterEvap
         # changed by Joren
 
-        vos.waterBalanceCheck(
-            [
-                self.snowfall,
-                self.liquidPrecip,
-                self.incomingVolSnow / self.cellArea,
-            ],
-            [
-                self.netLqWaterToSoil,
-                self.actSnowFreeWaterEvap,
-                self.transportVolSnow / self.cellArea,
-            ],
-            prevStates,
-            [self.snowCoverSWE, self.snowFreeWater],
-            "snow module",
-            currTimeStep.fulldate,
-            threshold=1e-4,
-        )
-        vos.waterBalanceCheck(
-            [self.snowfall, deltaSnowCover, self.incomingVolSnow / self.cellArea],
-            [self.transportVolSnow / self.cellArea],
-            [prevSnowCoverSWE],
-            [self.snowCoverSWE],
-            "snowCoverSWE",
-            currTimeStep.fulldate,
-            threshold=5e-4,
-        )
-        vos.waterBalanceCheck(
-            [self.liquidPrecip],
-            [deltaSnowCover, self.actSnowFreeWaterEvap, self.netLqWaterToSoil],
-            [prevSnowFreeWater],
-            [self.snowFreeWater],
-            "snowFreeWater",
-            currTimeStep.fulldate,
-            threshold=5e-4,
-        )
+        if self.debugWaterBalance:
+            vos.waterBalanceCheck(
+                [
+                    self.snowfall,
+                    self.liquidPrecip,
+                    self.incomingVolSnow / self.cellArea,
+                ],
+                [
+                    self.netLqWaterToSoil,
+                    self.actSnowFreeWaterEvap,
+                    self.transportVolSnow / self.cellArea,
+                ],
+                prevStates,
+                [self.snowCoverSWE, self.snowFreeWater],
+                "snow module",
+                currTimeStep.fulldate,
+                threshold=1e-4,
+            )
+            vos.waterBalanceCheck(
+                [self.snowfall, deltaSnowCover, self.incomingVolSnow / self.cellArea],
+                [self.transportVolSnow / self.cellArea],
+                [prevSnowCoverSWE],
+                [self.snowCoverSWE],
+                "snowCoverSWE",
+                currTimeStep.fulldate,
+                threshold=5e-4,
+            )
+            vos.waterBalanceCheck(
+                [self.liquidPrecip],
+                [deltaSnowCover, self.actSnowFreeWaterEvap, self.netLqWaterToSoil],
+                [prevSnowFreeWater],
+                [self.snowFreeWater],
+                "snowFreeWater",
+                currTimeStep.fulldate,
+                threshold=5e-4,
+            )
 
     def simplifiedFreyAndHolzmann_pcraster(self, currTimeStep):
         # cells where snow exceeds the threshold
