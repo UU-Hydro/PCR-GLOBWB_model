@@ -1912,9 +1912,6 @@ class Routing:
             0.0, self.estimate_available_volume_for_abstraction(self.channelStorage)
         )
 
-        # water body balance check
-        self.waterBodyBalance = self.WaterBodies.waterBodyBalance
-
         # total runoff from local land surface runoff and local changes in water bodies (m)
         self.totalRunoff = self.local_input_to_surface_water / self.cellArea
 
