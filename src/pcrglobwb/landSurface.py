@@ -188,6 +188,8 @@ class LandSurface:
             self.aggrVars += ["satDegUpp", "satDegLow"]
         if self.numberOfSoilLayers == 3:
             self.aggrVars += ["satDegUpp000005", "satDegUpp005030", "satDegLow030150"]
+        # saturated area fraction of the improved Arno scheme (average over land covers)
+        self.aggrVars += ["satAreaFrac"]
 
         # option to check the water balance
         self.debugWaterBalance = iniItems.landSurfaceOptions["debugWaterBalance"]

@@ -509,6 +509,9 @@ class Reporting:
 
         self.satDegTotal = self._model.landSurface.satDegTotal
 
+        # saturated area fraction of the improved Arno scheme (-)
+        self.satAreaFrac = self._model.landSurface.satAreaFrac
+
         self.storGroundwater = self._model.groundwater.storGroundwater
 
         self.baseflow = self._model.groundwater.baseflow

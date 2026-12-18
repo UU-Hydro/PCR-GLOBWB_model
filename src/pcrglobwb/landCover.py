@@ -1735,10 +1735,12 @@ class LandCover:
         )
 
         # WFRACB = WFRAC**(1/(1+BCF[TYPE]));
-        self.WFRACB = WFRAC ** (1.0 / (1.0 + self.arnoBeta))
+        self.relUnfilledCapacity = WFRAC ** (1.0 / (1.0 + self.arnoBeta))
         # SATFRAC_L = if(WFRACB>0,1-WFRACB**BCF[TYPE],1);
         self.satAreaFrac = pcr.ifthenelse(
-            self.WFRACB > 0.0, 1.0 - self.WFRACB**self.arnoBeta, 1.0
+            self.relUnfilledCapacity > 0.0,
+            1.0 - self.relUnfilledCapacity**self.arnoBeta,
+            1.0,
         )
         # make sure 0 <= satAreaFrac <= 1
         self.satAreaFrac = pcr.min(self.satAreaFrac, 1.0)
@@ -1792,7 +1794,7 @@ class LandCover:
         condition = (
             (self.arnoBeta + pcr.scalar(1.0))
             * self.rootZoneWaterStorageRange
-            * self.WFRACB
+            * self.relUnfilledCapacity
         )
         directRunoff = pcr.max(
             0.0,
@@ -1807,7 +1809,7 @@ class LandCover:
                 pcr.scalar(0.0),
                 self.rootZoneWaterStorageRange
                 * (
-                    self.WFRACB
+                    self.relUnfilledCapacity
                     - Pn / ((self.arnoBeta + 1.0) * self.rootZoneWaterStorageRange)
                 )
                 ** (self.arnoBeta + 1.0),
@@ -1929,23 +1931,42 @@ class LandCover:
                 self.adjRootFrUpp005030,
             )
 
-        # reduction factor for transpiration (actual over potential transpiration)
         # Rens: FRACTA[TYPE] = (WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-(1+BCF[TYPE])/BCF[TYPE]*WFRACB))/(WMAX[TYPE]+BCF[TYPE]*WRANGE[TYPE]*(1-WFRACB))
-        relActTranspiration = (
+        relStorUnsat = (
             self.parameters.rootZoneWaterStorageCap
             + self.arnoBeta
             * self.rootZoneWaterStorageRange
-            * (1.0 - (1.0 + self.arnoBeta) / self.arnoBeta * self.WFRACB)
+            * (1.0 - (1.0 + self.arnoBeta) / self.arnoBeta * self.relUnfilledCapacity)
         ) / (
             self.parameters.rootZoneWaterStorageCap
-            + self.arnoBeta * self.rootZoneWaterStorageRange * (1.0 - self.WFRACB)
+            + self.arnoBeta
+            * self.rootZoneWaterStorageRange
+            * (1.0 - self.relUnfilledCapacity)
         )
+        # below WMIN, WFRAC is capped at 1 and FRACTA stays at WMIN/WMAX; now we use
+        # W/WMAX instead so that the transpiration reduction follows the soil moisture
+        relStorUnsat = pcr.ifthenelse(
+            self.soilWaterStorage < self.rootZoneWaterStorageMin,
+            vos.getValDivZero(
+                self.soilWaterStorage,
+                self.parameters.rootZoneWaterStorageCap,
+                vos.smallNumber,
+            ),
+            relStorUnsat,
+        )
+
+        # reduction factor for transpiration (actual over potential transpiration)
         # Rens: FRACTA[TYPE] = (1-SATFRAC_L)/(1+(max(0.01,FRACTA[TYPE])/THEFF_50[TYPE])**(-3*BCH_50))
-        relActTranspiration = (1.0 - self.satAreaFrac) / (
+        # - unsaturated area: reduced based on its relative water storage
+        relActTranspirationUnsat = 1.0 / (
             1.0
-            + (pcr.max(0.01, relActTranspiration) / self.effSatAt50)
+            + (pcr.max(0.01, relStorUnsat) / self.effSatAt50)
             ** (self.effPoreSizeBetaAt50 * pcr.scalar(-3.0))
         )
+        # saturated area transpiration at the potential rate
+        relActTranspiration = (
+            1.0 - self.satAreaFrac
+        ) * relActTranspirationUnsat + self.satAreaFrac
         relActTranspiration = pcr.max(0.0, relActTranspiration)
         relActTranspiration = pcr.min(1.0, relActTranspiration)
 

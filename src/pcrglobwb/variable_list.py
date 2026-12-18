@@ -519,6 +519,17 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
+pcrglobwb_variable_name = "satAreaFrac"
+netcdf_short_name[pcrglobwb_variable_name] = "saturated_area_fraction"
+netcdf_unit[pcrglobwb_variable_name] = "1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
 pcrglobwb_variable_name = "satDegUpp"
 netcdf_short_name[pcrglobwb_variable_name] = "upper_soil_saturation_degree"
 netcdf_unit[pcrglobwb_variable_name] = "1"
