@@ -1799,9 +1799,6 @@ class Routing:
         # return channelStorageThatWillNotMove to channelStorage
         self.channelStorage += channelStorageThatWillNotMove
 
-        # channel storage cannot be negative
-        self.channelStorage = pcr.max(0.0, self.channelStorage)
-
     def update(self, landSurface, groundwater, currTimeStep, meteo):
 
         logger.info("routing in progress")
@@ -1839,6 +1836,10 @@ class Routing:
         # channel width (m), depth (m) and fraction
         self.channelWidth = self.wMean
         self.channelDepth = pcr.max(0.0, self.yMean)
+        if self.predefinedChannelDepth is not None:
+            self.channelDepth = pcr.cover(
+                self.predefinedChannelDepth, self.channelDepth
+            )
         self.channelFraction = pcr.max(
             0.0, pcr.min(1.0, self.channelWidth * self.channelLength / self.cellArea)
         )
@@ -1911,9 +1912,6 @@ class Routing:
             0.0, self.estimate_available_volume_for_abstraction(self.channelStorage)
         )
 
-        # water body balance check
-        self.waterBodyBalance = self.WaterBodies.waterBodyBalance
-
         # total runoff from local land surface runoff and local changes in water bodies (m)
         self.totalRunoff = self.local_input_to_surface_water / self.cellArea
 
@@ -1972,6 +1970,14 @@ class Routing:
         volLocEvapWaterBody = pcr.min(
             pcr.max(0.0, self.channelStorage), volLocEvapWaterBody
         )
+        # DynQual: no evaporation from water bodies when the air temperature is below the ice
+        # threshold, as in the surface water energy balance (qualityLocal)
+        if self.quality:
+            volLocEvapWaterBody = pcr.ifthenelse(
+                meteo.temperature + pcr.scalar(273.15) >= self.iceThresTemp,
+                volLocEvapWaterBody,
+                0.0,
+            )
 
         # update channelStorage (m3) after evaporation from water bodies
         self.channelStorage = self.channelStorage - volLocEvapWaterBody
@@ -2302,9 +2308,12 @@ class Routing:
         # reported channel discharge cannot be negative
         self.discharge = pcr.max(0.0, self.discharge)
         self.discharge = pcr.ifthen(self.landmask, self.discharge)
+        self.disChanWaterBody = pcr.cover(
+            pcr.ifthen(self.WaterBodies.waterBodyOut, self.discharge), 0.0
+        )
         self.disChanWaterBody = pcr.ifthen(
             pcr.scalar(self.WaterBodies.waterBodyIds) > 0.0,
-            pcr.areamaximum(self.discharge, self.WaterBodies.waterBodyIds),
+            pcr.areamaximum(self.disChanWaterBody, self.WaterBodies.waterBodyIds),
         )
         self.disChanWaterBody = pcr.cover(self.disChanWaterBody, self.discharge)
         self.disChanWaterBody = pcr.ifthen(self.landmask, self.disChanWaterBody)
@@ -2318,9 +2327,6 @@ class Routing:
         self.channelStorage = self.return_water_body_storage_to_channel(
             self.channelStorage
         )
-
-        # reported channel storage cannot be negative
-        self.channelStorage = pcr.max(0.0, self.channelStorage)
 
         if self.quality:
             self.estimate_concentrations()
@@ -2789,18 +2795,18 @@ class Routing:
         # return channelStorageThatWillNotMove to channelStorage
         self.channelStorage += channelStorageThatWillNotMove
 
-        # reported channel storage cannot be negative
-        self.channelStorage = pcr.max(0.0, self.channelStorage)
-
         # channel discharge of the current time step (m3/s)
         self.discharge = self.Q / vos.secondsPerDay()
         # reported channel discharge cannot be negative
         self.discharge = pcr.max(0.0, self.discharge)
         self.discharge = pcr.ifthen(self.landmask, self.discharge)
 
+        self.disChanWaterBody = pcr.cover(
+            pcr.ifthen(self.WaterBodies.waterBodyOut, self.discharge), 0.0
+        )
         self.disChanWaterBody = pcr.ifthen(
             pcr.scalar(self.WaterBodies.waterBodyIds) > 0.0,
-            pcr.areamaximum(self.discharge, self.WaterBodies.waterBodyIds),
+            pcr.areamaximum(self.disChanWaterBody, self.WaterBodies.waterBodyIds),
         )
         self.disChanWaterBody = pcr.cover(self.disChanWaterBody, self.discharge)
         self.disChanWaterBody = pcr.ifthen(self.landmask, self.disChanWaterBody)
@@ -4179,10 +4185,6 @@ class Routing:
             - self.waterBodyEvaporation / self.dynamicFracWat,
             0,
         )
-        # TODO: move
-        self.waterBodyEvaporation = pcr.ifthenelse(
-            self.temperatureKelvin >= self.iceThresTemp, self.waterBodyEvaporation, 0
-        )
 
         # vertical gains/losses
         deltaIceThickness_melt = pcr.max(0, -self.deltaIceThickness)
@@ -5403,7 +5405,8 @@ class Routing:
 
         # channel storage with discharge threshold, to estimate in-stream concentrations
         self.channelStorage_Qthres = pcr.ifthenelse(
-            pcr.cover(self.disChanWaterBody, vos.MV) > self.WQ_discharge_threshold,
+            (pcr.cover(self.disChanWaterBody, vos.MV) > self.WQ_discharge_threshold)
+            & (self.channelStorage > 0.0),
             self.channelStorage,
             vos.MV,
         )

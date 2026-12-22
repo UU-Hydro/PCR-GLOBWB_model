@@ -519,6 +519,17 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
+pcrglobwb_variable_name = "satAreaFrac"
+netcdf_short_name[pcrglobwb_variable_name] = "saturated_area_fraction"
+netcdf_unit[pcrglobwb_variable_name] = "1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
 pcrglobwb_variable_name = "satDegUpp"
 netcdf_short_name[pcrglobwb_variable_name] = "upper_soil_saturation_degree"
 netcdf_unit[pcrglobwb_variable_name] = "1"
@@ -1484,6 +1495,27 @@ comment[pcrglobwb_variable_name] = (
     "Flux values given are over the entire cell area (not only irrigation fraction)."
 )
 latex_symbol[pcrglobwb_variable_name] = None
+
+for irrigation_type in ["irrPaddy", "irrNonPaddy"]:
+    for flux in [
+        "precipitation_at",
+        "evaporation_from",
+        "netLqWaterToSoil_at",
+        "transpiration_from",
+        "irrigation_direct_loss",
+    ]:
+        pcrglobwb_variable_name = f"{flux}_{irrigation_type}"
+        netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
+        netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+        netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
+        netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
+        netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
+        netcdf_long_name[pcrglobwb_variable_name] = None
+        description[pcrglobwb_variable_name] = None
+        comment[pcrglobwb_variable_name] = (
+            f"Flux values given are over the entire cell area (not only the {irrigation_type} fraction)."
+        )
+        latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "precipitation_at_irrigation_volume"
 netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name

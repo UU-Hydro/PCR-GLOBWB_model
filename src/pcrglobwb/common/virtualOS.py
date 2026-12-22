@@ -360,16 +360,13 @@ def checkVariableInNC(ncFile, varName):
 
     logger.debug(f"Checking whether {varName} is defined in {ncFile}")
 
+    # not added to the file cache: readers without the cache (netcdf2PCRobjCloneWithoutTime) open the
+    # file again, and a second handle to a file that is still open intermittently fails (HDF error) on NFS
     if ncFile in filecache:
-        f = filecache[ncFile]
+        return str(varName) in filecache[ncFile].variables
 
-    else:
-        f = nc.Dataset(ncFile)
-        filecache[ncFile] = f
-
-    varName = str(varName)
-
-    return varName in f.variables
+    with nc.Dataset(ncFile) as f:
+        return str(varName) in f.variables
 
 
 def netcdf2PCRobjCloneWithoutTime(

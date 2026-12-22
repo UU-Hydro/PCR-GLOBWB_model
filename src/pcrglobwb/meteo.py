@@ -169,14 +169,15 @@ class Meteo:
             "wind_speed_10m_v_comp",
             "atmospheric_pressure",
             "extraterestrial_radiation",
-            "shortwave_radiation",
-            "longwave_radiation",
+            "down_shortwave_radiation",
+            "net_longwave_radiation",
             "relative_humidity",
-            "surface_net_solar_radiation",
+            "net_shortwave_radiation",
             "albedo",
             "air_temperature_max",
             "air_temperature_min",
             "dewpoint_temperature_avg",
+            "vapour_pressure",
         ]
 
         # RvB (13 Jul 2016): conversion constants and factors and variable names for easier use of netCDF
@@ -202,8 +203,8 @@ class Meteo:
 
         # shortwave radiation class, required for the Bristow-Campbell method
         self.sw_rad_based_on_bristow_campbell = False
-        if ("shortwave_radiation" in iniItems.meteoOptions) and (
-            iniItems.meteoOptions["shortwave_radiation"] == "Bristow-Campbell"
+        if ("down_shortwave_radiation" in iniItems.meteoOptions) and (
+            iniItems.meteoOptions["down_shortwave_radiation"] == "Bristow-Campbell"
         ):
 
             self.sw_rad_based_on_bristow_campbell = True
@@ -608,20 +609,22 @@ class Meteo:
             logger.info("Calculating reference potential evaporation (Penman-Monteith)")
 
             # actual vapour pressure (Pa) from relative humidity (rh = e / e_sat)
-            vapourPressure = None
-            if self.relative_humidity is not None:
+            if self.vapour_pressure is None and self.relative_humidity is not None:
                 logger.info("Estimating vapour pressure from humidity and temperature")
                 saturatedVapourPressure = penman_monteith.getSaturatedVapourPressure(
                     self.temperature
                 )
-                vapourPressure = self.relative_humidity * saturatedVapourPressure
+                self.vapour_pressure = self.relative_humidity * saturatedVapourPressure
 
             # actual vapour pressure (Pa) from the dew point temperature
-            if vapourPressure is None and self.dewpoint_temperature_avg is not None:
+            if (
+                self.vapour_pressure is None
+                and self.dewpoint_temperature_avg is not None
+            ):
                 logger.info(
                     "Estimating actual vapour pressure based on dew point temperature."
                 )
-                vapourPressure = penman_monteith.getSaturatedVapourPressure(
+                self.vapour_pressure = penman_monteith.getSaturatedVapourPressure(
                     self.dewpoint_temperature_avg
                 )
 
@@ -703,7 +706,8 @@ class Meteo:
                     pcr.max(0.0, self.extraterestrial_radiation / 1e6) / 0.0864
                 )
 
-            if self.iniItems.meteoOptions["shortwave_radiation"].endswith(
+            # down_shortwave_radiation: incoming (downward) shortwave radiation at the surface, e.g. ERA5 ssrd or W5E5 rsds
+            if self.iniItems.meteoOptions["down_shortwave_radiation"].endswith(
                 (".nc", ".nc4", ".nc3")
             ):
 
@@ -711,11 +715,12 @@ class Meteo:
                     "Shortwave (solar) radiation is obtained from the input file."
                 )
 
-            if self.iniItems.meteoOptions["shortwave_radiation"] == "None":
+            # net_shortwave_radiation: net shortwave radiation of the actual surface (downward positive), e.g. ERA5 ssr
+            if self.iniItems.meteoOptions["down_shortwave_radiation"] == "None":
 
                 logger.info("Shortwave radiation from net radiation and albedo")
 
-                self.shortwave_radiation = self.surface_net_solar_radiation / (
+                self.down_shortwave_radiation = self.net_shortwave_radiation / (
                     pcr.spatial(pcr.scalar(1.0)) - self.albedo
                 )
 
@@ -752,25 +757,33 @@ class Meteo:
                 )
 
                 # values from the shortwave radiation model (J.m-2.day-1)
-                self.shortwave_radiation = self.sw_rad_model.radsw_act * 1e6
+                self.down_shortwave_radiation = self.sw_rad_model.radsw_act * 1e6
 
             # convert the shortwave radiation to W.m-2
             if (
-                "shortwave_radiation_input_in_w_per_m2" in self.iniItems.meteoOptions
+                "down_shortwave_radiation_input_in_w_per_m2"
+                in self.iniItems.meteoOptions
                 and (
-                    self.iniItems.meteoOptions["shortwave_radiation_input_in_w_per_m2"]
+                    self.iniItems.meteoOptions[
+                        "down_shortwave_radiation_input_in_w_per_m2"
+                    ]
                     == "True"
                 )
             ):
-                self.shortwave_radiation = pcr.max(0.0, self.shortwave_radiation)
+                self.down_shortwave_radiation = pcr.max(
+                    0.0, self.down_shortwave_radiation
+                )
             else:
-                self.shortwave_radiation = (
-                    pcr.max(0.0, self.shortwave_radiation / 1e6) / 0.0864
+                self.down_shortwave_radiation = (
+                    pcr.max(0.0, self.down_shortwave_radiation / 1e6) / 0.0864
                 )
 
+            # net_longwave_radiation: net OUTGOING longwave radiation (upward positive, FAO-56 Rnl), i.e. emitted minus
+            # downward longwave; ERA5 str (surface net thermal radiation) is downward positive and needs
+            # factor_for_net_longwave_radiation = -1; downward longwave alone (ERA5 strd, W5E5 rlds) cannot be used
             if (
-                "longwave_radiation" in self.iniItems.meteoOptions
-                and self.iniItems.meteoOptions["longwave_radiation"].endswith(
+                "net_longwave_radiation" in self.iniItems.meteoOptions
+                and self.iniItems.meteoOptions["net_longwave_radiation"].endswith(
                     (".nc", ".nc4", ".nc3")
                 )
             ):
@@ -779,18 +792,13 @@ class Meteo:
 
                 # convert the longwave radiation to W.m-2 (the default input unit is J.m-2.day-1)
                 if (
-                    "longwave_radiation_input_in_w_per_m2" in self.iniItems.meteoOptions
-                    and (
-                        self.iniItems.meteoOptions[
-                            "longwave_radiation_input_in_w_per_m2"
-                        ]
-                        == "True"
+                    self.iniItems.meteoOptions.get(
+                        "net_longwave_radiation_input_in_w_per_m2"
                     )
+                    != "True"
                 ):
-                    self.longwave_radiation = pcr.max(0.0, self.longwave_radiation)
-                else:
-                    self.longwave_radiation = (
-                        pcr.max(0.0, self.longwave_radiation / 1e6) / 0.0864
+                    self.net_longwave_radiation = (
+                        self.net_longwave_radiation / 1e6 / 0.0864
                     )
 
             else:
@@ -802,22 +810,26 @@ class Meteo:
                 # fraction of shortwave radiation (-)
                 fractionShortWaveRadiation = pcr.cover(
                     pcr.min(
-                        1.0, self.shortwave_radiation / self.extraterestrial_radiation
+                        1.0,
+                        self.down_shortwave_radiation / self.extraterestrial_radiation,
                     ),
                     0.0,
                 )
 
-                # longwave radiation (already in W.m-2)
-                self.longwave_radiation = penman_monteith.getLongWaveRadiation(
+                # net outgoing longwave radiation (W.m-2), FAO-56 Eq. 39
+                self.net_longwave_radiation = penman_monteith.getLongWaveRadiation(
                     self.temperature,
-                    vapourPressure,
+                    self.vapour_pressure,
                     fractionShortWaveRadiation,
                     self.relative_humidity,
                 )
 
-            # net radiation (W.m-2)
-            self.net_radiation = pcr.max(
-                0.0, self.shortwave_radiation - self.longwave_radiation
+            # net radiation (W.m-2) of the reference grass, FAO-56 Eqs. 38 and 40; may be negative
+            reference_net_shortwave_radiation = self.down_shortwave_radiation * (
+                1.0 - self.penman_monteith.albedo
+            )
+            self.net_radiation = (
+                reference_net_shortwave_radiation - self.net_longwave_radiation
             )
 
             # referencePotET (m.day-1)
@@ -826,7 +838,7 @@ class Meteo:
                 airTemperature=self.temperature,
                 windSpeed=self.wind_speed_10m,
                 atmosphericPressure=self.atmospheric_pressure,
-                unsatVapPressure=vapourPressure,
+                unsatVapPressure=self.vapour_pressure,
                 relativeHumidity=self.relative_humidity,
                 timeStepLength=86400,
             )

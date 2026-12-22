@@ -457,14 +457,6 @@ class WaterBodies:
                 threshold=5e-3,
             )
 
-        self.waterBodyBalance = (
-            pcr.cover(self.inflow / self.waterBodyArea, 0.0)
-            - pcr.cover(self.waterBodyOutflow / self.waterBodyArea, 0.0)
-        ) - (
-            pcr.cover(self.waterBodyStorage / self.waterBodyArea, 0.0)
-            - pcr.cover(preStorage / self.waterBodyArea, 0.0)
-        )
-
     def moveFromChannelToWaterBody(
         self,
         newStorageAtLakeAndReservoirs,
@@ -641,18 +633,13 @@ class WaterBodies:
                 pcr.max(
                     0.0, self.waterBodyStorage - self.minResvrFrac * self.waterBodyCap
                 )
-                / (self.maxResvrFrac - self.minResvrFrac)
-                * self.waterBodyCap,
+                / ((self.maxResvrFrac - self.minResvrFrac) * self.waterBodyCap),
             ),
             0.0,
         )
         # (m3)
         resvOutflow = reductionFactor * avgOutflow * length_of_time_step
-
-        # maximum release <= average inflow (especially in dry conditions) (m3)
-        resvOutflow = pcr.max(
-            0, pcr.min(resvOutflow, self.avgInflow * length_of_time_step)
-        )
+        resvOutflow = pcr.max(0, resvOutflow)
 
         # downstream demand (m3/s), reduced if storage < lower limit
         reductionFactor = vos.getValDivZero(
