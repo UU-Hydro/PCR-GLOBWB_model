@@ -63,6 +63,30 @@ def set_config_option(config: str, key: str, value: str | None) -> str:
     return config if value is None else f"{key}\t{value}\n{config}"
 
 
+# keys of WOFOST's configuration that hold a path: index of the path among the line's fields
+PATH_FIELDS = {
+    "MASK_FILE": 1,
+    "CROP_FILE": 2,
+    "MANAGEMENT_FILE": 1,
+    "SOIL_FILE": 1,
+    "SITE_FILE": 1,
+    "DOMAIN_FILE": 2,
+}
+
+
+def resolve_config_paths(config: str, directory: pl.Path) -> str:
+    # make the relative paths of WOFOST's configuration text relative to directory
+    def resolve(match: re.Match) -> str:
+        fields = re.split(r"(\s+)", match.group(0))
+        index = 2 * PATH_FIELDS[fields[0]]
+        if index < len(fields) and not pl.Path(fields[index]).is_absolute():
+            fields[index] = str(directory / fields[index])
+        return "".join(fields)
+
+    keys = "|".join(PATH_FIELDS)
+    return re.sub(rf"(?m)^(?:{keys})[ \t].*$", resolve, config)
+
+
 class WofostAdapter(CropModel):
     # WOFOST keeps its state in global variables of the C library: one simulation at a time
     _running: WofostAdapter | None = None
@@ -76,6 +100,7 @@ class WofostAdapter(CropModel):
         state_directory: str,
         monthly_states: bool = False,
         initial_states: CropStates | None = None,
+        input_directory: str | None = None,
     ):
         if WofostAdapter._running is not None:
             raise RuntimeError(
@@ -98,6 +123,8 @@ class WofostAdapter(CropModel):
                 f"WOFOST configuration file does not exist: {config_file}"
             )
         config = self.config_file.read_text()
+        if input_directory is not None:
+            config = resolve_config_paths(config, pl.Path(input_directory))
         # WOFOST does not create parent directories
         self.output_directory.mkdir(parents=True, exist_ok=True)
         self.state_directory.mkdir(parents=True, exist_ok=True)

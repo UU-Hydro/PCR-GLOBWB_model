@@ -273,10 +273,16 @@ class LandSurface:
             from pcrglobwb.wofost import WofostAdapter
 
             # relative to the directory of the ini file; the model runs in another directory
+            iniDir = os.path.dirname(os.path.abspath(iniItems.iniFileName))
             configuration_file = os.path.join(
-                os.path.dirname(os.path.abspath(iniItems.iniFileName)),
-                iniItems.landSurfaceOptions["configuration_file_for_wofost"],
+                iniDir, iniItems.landSurfaceOptions["configuration_file_for_wofost"]
             )
+            # the directory that the relative paths of the WOFOST configuration start from
+            wofostInputDir = None
+            if iniItems.landSurfaceOptions.get("wofostInputDir", "None") != "None":
+                wofostInputDir = os.path.join(
+                    iniDir, iniItems.landSurfaceOptions["wofostInputDir"]
+                )
 
             # with the netCDF output of PCR-GLOBWB, so that spin-up output is handled the same
             self.wofost = WofostAdapter(
@@ -287,6 +293,7 @@ class LandSurface:
                 os.path.join(iniItems.endStateDir, "wofost"),
                 iniItems.reportingOptions.get("save_monthly_end_states") == "True",
                 self.get_initial_crop_states(iniItems, currTimeStep, initialState),
+                wofostInputDir,
             )
 
             for landCover in self.wofostLandCovers:
