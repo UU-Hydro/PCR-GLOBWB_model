@@ -358,7 +358,7 @@ class Reporting:
             + self.outAnnuaTotNC
             + self.outAnnuaAvgNC
             + self.outAnnuaEndNC
-            + self.outMonthMaxNC
+            + self.outAnnuaMaxNC
             + self.outDailyTotUpsAvgNC
         )
 
