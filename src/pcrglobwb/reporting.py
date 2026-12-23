@@ -714,9 +714,6 @@ class Reporting:
             # water temperature (K)
             self.waterTemp = self._model.routing.waterTemp
 
-            # water height (m)
-            self.waterHeight = self._model.routing.water_height
-
             # ice thickness (m)
             self.iceThickness = self._model.routing.iceThickness
 
