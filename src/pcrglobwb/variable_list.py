@@ -386,18 +386,6 @@ comment[pcrglobwb_variable_name] = (
 )
 latex_symbol[pcrglobwb_variable_name] = None
 
-pcrglobwb_variable_name = "totalGroundwaterRecharge"
-netcdf_short_name[pcrglobwb_variable_name] = "total_groundwater_recharge"
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = "nncluding "
-latex_symbol[pcrglobwb_variable_name] = None
-pcr_short_name[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "irrGrossDemand"
 netcdf_short_name[pcrglobwb_variable_name] = "irrigation_gross_demand"
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
@@ -1144,32 +1132,6 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
-pcrglobwb_variable_name = "irrWaterConsumption"
-netcdf_short_name[pcrglobwb_variable_name] = (
-    "consumptive_water_use_for_irrigation_demand"
-)
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "irrReturnFlow"
-netcdf_short_name[pcrglobwb_variable_name] = (
-    "return_flow_from_irrigation_demand_withdrawal"
-)
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "land_surface_water_balance"
 netcdf_short_name[pcrglobwb_variable_name] = "land_surface_water_balance"
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
@@ -1191,17 +1153,6 @@ netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
 netcdf_long_name[pcrglobwb_variable_name] = None
 description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = "Fraction of surface water over the cell area."
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "totalPotentialMaximumGrossDemand"
-netcdf_short_name[pcrglobwb_variable_name] = "totalPotentialMaximumGrossDemand"
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "groundwaterAbsReturnFlow"
@@ -1226,19 +1177,6 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
-
-pcrglobwb_variable_name = "irrigationTranspiration"
-netcdf_short_name[pcrglobwb_variable_name] = "transpiration_from_irrigation"
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = (
-    "Flux values given are over the entire cell area (not only irrigation fraction)."
-)
-latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "floodDepth"
 netcdf_short_name[pcrglobwb_variable_name] = "flood_innundation_depth"
