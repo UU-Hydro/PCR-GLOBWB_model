@@ -116,25 +116,22 @@ def main():
 
     configuration = Configuration(os.path.abspath(args.ini), args.overrides)
 
-    if configuration.reportingOptions["is_sub_run"] != "True":
-        os.makedirs(configuration.globalOptions["outputDir"], exist_ok=True)
-        for path in (
-            configuration.tmpDir,
-            configuration.outNCDir,
-            configuration.scriptDir,
-            configuration.logFileDir,
-            configuration.endStateDir,
-            configuration.mapsDir,
-        ):
-            if os.path.exists(path):
-                shutil.rmtree(path)
-            os.makedirs(path)
+    os.makedirs(configuration.globalOptions["outputDir"], exist_ok=True)
+    for path in (
+        configuration.tmpDir,
+        configuration.outNCDir,
+        configuration.scriptDir,
+        configuration.logFileDir,
+        configuration.endStateDir,
+        configuration.mapsDir,
+    ):
+        if os.path.exists(path):
+            shutil.rmtree(path)
+        os.makedirs(path)
 
-        # TODO: subfolders are not copied
-        for filename in glob.glob(
-            os.path.join(configuration.starting_directory, "*.py")
-        ):
-            shutil.copy(filename, configuration.scriptDir)
+    # TODO: subfolders are not copied
+    for filename in glob.glob(os.path.join(configuration.starting_directory, "*.py")):
+        shutil.copy(filename, configuration.scriptDir)
 
     # all pcr.report files are written to the working directory
     os.chdir(configuration.mapsDir)
