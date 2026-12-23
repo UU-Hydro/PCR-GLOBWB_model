@@ -1049,7 +1049,6 @@ class Reporting:
             for var in (
                 "groundwaterVolumeEstimate",
                 "groundwaterThicknessEstimate",
-                "accuGroundwaterVolumeEstimate",
             )
         ):
             self.groundwaterThicknessEstimate = (
@@ -1058,10 +1057,6 @@ class Reporting:
 
             self.groundwaterVolumeEstimate = (
                 self.groundwaterThicknessEstimate * self._model.routing.cellArea
-            )
-
-            self.accuGroundwaterVolumeEstimate = pcr.catchmenttotal(
-                self.groundwaterVolumeEstimate, self._model.routing.lddMap
             )
 
     def write_output(self, var, output_type, field, timeStamp, name_prefix=""):
