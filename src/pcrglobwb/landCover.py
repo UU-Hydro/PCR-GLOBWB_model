@@ -4,12 +4,38 @@ import logging
 import pcraster as pcr
 
 from pcrglobwb.common import virtualOS as vos
+from pcrglobwb.crops import CropLandCoverModel, CropSoilParams, CropSoilVars
 from pcrglobwb.ncConverter import PCR2netCDF
 
 logger = logging.getLogger(__name__)
 
+# name suffixes of the soil layers, top to bottom, per number of layers
+SOIL_LAYERS = {2: ["Upp", "Low"], 3: ["Upp000005", "Upp005030", "Low030150"]}
+
 
 class LandCover:
+
+    def get_crop_soil_params(self) -> list[CropSoilParams]:
+        return [
+            CropSoilParams(
+                thickness=getattr(self.parameters, f"thick{layer}"),
+                saturated_moisture=getattr(self.parameters, f"satVolMoistCont{layer}"),
+                residual_moisture=getattr(self.parameters, f"resVolMoistCont{layer}"),
+                effective_saturation_at_field_capacity=getattr(
+                    self.parameters, f"effSatAtFieldCap{layer}"
+                ),
+                effective_saturation_at_wilting_point=getattr(
+                    self.parameters, f"effSatAtWiltPoint{layer}"
+                ),
+            )
+            for layer in SOIL_LAYERS[self.numberOfLayers]
+        ]
+
+    def get_crop_soil_vars(self) -> list[CropSoilVars]:
+        return [
+            CropSoilVars(storage=getattr(self, f"stor{layer}"))
+            for layer in SOIL_LAYERS[self.numberOfLayers]
+        ]
 
     def __init__(
         self,
@@ -35,6 +61,17 @@ class LandCover:
         # configuration of this land cover type
         self.iniItemsLC = iniItems.__getattribute__(nameOfSectionInIniFile)
         self.name = self.iniItemsLC["name"]
+
+        # crop simulated by WOFOST on this land cover type
+        self.wofost: CropLandCoverModel | None = None
+        if (
+            "wofostCropName" in self.iniItemsLC
+            and self.iniItemsLC["wofostCropName"] != "None"
+        ):
+            # imported here, so that runs without crops do not need pymt_wofost
+            from pcrglobwb.wofost import WofostLandCoverAdapter
+
+            self.wofost = WofostLandCoverAdapter(self.iniItemsLC["wofostCropName"])
 
         self.includeIrrigation = False
         if iniItems.waterDemandOptions["includeIrrigation"] == "True":
@@ -134,15 +171,16 @@ class LandCover:
                 logger.warning("Old Improved Arno Scheme: no directRunoff reduction")
 
         # in Rens's original oldcalc script (2-layer model), the percolation percUpp (P1) can be negative;
-        # Edwin changed a few lines to avoid this (see updateSoilStates)
+        # Edwin changed a few lines to avoid this (see updateSoilStates); the option applies to the
+        # percolation into every soil layer below the top layer
         self.allowNegativePercolation = False
         if (
             "allowNegativePercolation" in self.iniItemsLC
             and self.iniItemsLC["allowNegativePercolation"] == "True"
         ):
             logger.warning(
-                "Allowing negative values of percolation percUpp (P1), as done in the oldcalc script of PCR-GLOBWB 1.0. \n"
-                "Note that this option is only relevant for the two layer soil model."
+                "Allowing negative percolation into the soil layers below the top layer (percUpp, P1), "
+                "as done in the oldcalc script of PCR-GLOBWB 1.0."
             )
             self.allowNegativePercolation = True
 
@@ -277,37 +315,42 @@ class LandCover:
                 self.iniItemsLC
             )
 
-        # crop coefficient files
-        self.cropCoefficientNC = vos.getFullPath(
-            self.iniItemsLC["cropCoefficientNC"], self.inputDir
-        )
-
-        # interception capacity and cover fraction files
-        if "interceptCapNC" in self.iniItemsLC and "coverFractionNC" in self.iniItemsLC:
-            self.interceptCapNC = vos.getFullPath(
-                self.iniItemsLC["interceptCapNC"], self.inputDir
-            )
-            self.coverFractionNC = vos.getFullPath(
-                self.iniItemsLC["coverFractionNC"], self.inputDir
-            )
+        # crop coefficient, interception capacity and cover fraction files; not read for land
+        # covers with a WOFOST crop, where these follow from WOFOST's leaf area index
+        self.cropCoefficientNC = None
+        self.interceptCapNC = None
+        self.coverFractionNC = None
+        if self.wofost is not None:
+            ignored = [
+                key
+                for key in ["cropCoefficientNC", "interceptCapNC", "coverFractionNC"]
+                if self.iniItemsLC.get(key, "None") != "None"
+            ]
+            if ignored:
+                logger.warning(
+                    f"{', '.join(ignored)} of the landCover type {self.name} are ignored: WOFOST simulates its crop"
+                )
         else:
-            logger.warning(
-                f"The netcdf files for interceptCapNC (interception capacity) and/or coverFraction (canopy cover fraction) are NOT defined for the landCover type: {self.name}\n"
-                "This run assumes zero canopy interception capacity for this run, UNLESS minInterceptCap (minimum interception capacity) is bigger than zero.\n"
-            )
-            self.coverFractionNC = None
-            self.interceptCapNC = None
+            if self.iniItemsLC.get("cropCoefficientNC", "None") != "None":
+                self.cropCoefficientNC = vos.getFullPath(
+                    self.iniItemsLC["cropCoefficientNC"], self.inputDir
+                )
 
-        if (
-            "coverFractionNC" in self.iniItemsLC
-            and self.iniItemsLC["coverFractionNC"] == "None"
-        ):
-            self.coverFractionNC = None
-        if (
-            "interceptCapNC" in self.iniItemsLC
-            and self.iniItemsLC["interceptCapNC"] == "None"
-        ):
-            self.interceptCapNC = None
+            if (
+                self.iniItemsLC.get("interceptCapNC", "None") != "None"
+                and self.iniItemsLC.get("coverFractionNC", "None") != "None"
+            ):
+                self.interceptCapNC = vos.getFullPath(
+                    self.iniItemsLC["interceptCapNC"], self.inputDir
+                )
+                self.coverFractionNC = vos.getFullPath(
+                    self.iniItemsLC["coverFractionNC"], self.inputDir
+                )
+            else:
+                logger.warning(
+                    f"The netcdf files for interceptCapNC (interception capacity) and/or coverFraction (canopy cover fraction) are NOT defined for the landCover type: {self.name}\n"
+                    "This run assumes zero canopy interception capacity for this run, UNLESS minInterceptCap (minimum interception capacity) is bigger than zero.\n"
+                )
 
         # netCDF output
         options = self.iniItemsLC
@@ -972,8 +1015,20 @@ class LandCover:
             # parameters at which transpiration is halved (sets effSatAt50 and effPoreSizeBetaAt50)
             self.calculateParametersAtHalfTranspiration()
 
+        # outputs of the crop model, updated by the land surface before this call; missing
+        # values where no crop is growing
+        crop = None
+        if self.wofost is not None:
+            crop = self.wofost.outputs
+            if crop is None:
+                raise RuntimeError(
+                    f"WOFOST has no outputs for the landCover type {self.name}"
+                )
+
         # crop coefficient
-        if self.iniItemsLC["cropCoefficientNC"] == "None":
+        if crop is not None:
+            cropKC = pcr.cover(crop.crop_coefficient, 0.0)
+        elif self.cropCoefficientNC is None:
             cropKC = pcr.ifthen(self.landmask, pcr.spatial(pcr.scalar(0.0)))
         else:
             cropKC = pcr.cover(
@@ -991,13 +1046,20 @@ class LandCover:
         )
         self.cropKC = pcr.max(cropKC, self.minCropKC)
 
-        # root depth, with the crop coefficient as a proxy for root development
+        # root depth, with the crop coefficient as a proxy for root development; simulated by the
+        # crop model where it grows a crop
         self.rootDepth = self.maxRootDepth * pcr.min(1.0, self.cropKC)
+        if crop is not None:
+            self.rootDepth = pcr.cover(crop.root_depth, self.rootDepth)
 
         # interception capacity and cover fraction
         interceptCap = pcr.scalar(self.minInterceptCap)
         coverFraction = pcr.scalar(1.0)
-        if self.interceptCapNC is not None and self.coverFractionNC is not None:
+        if crop is not None:
+            coverFraction = pcr.cover(crop.cover_fraction, 0.0)
+            # Rens: ICC[TYPE] = CFRAC[TYPE]*INTCMAX[TYPE]
+            interceptCap = coverFraction * pcr.cover(crop.interception_capacity, 0.0)
+        elif self.interceptCapNC is not None and self.coverFractionNC is not None:
             interceptCap = pcr.cover(
                 vos.netcdf2PCRobjClone(
                     self.interceptCapNC,
@@ -1207,16 +1269,37 @@ class LandCover:
 
     def getPotET(self, meteo, currTimeStep):
 
-        # potential ET (m/day)
-        self.totalPotET = pcr.ifthen(self.landmask, self.cropKC * meteo.referencePotET)
+        if self.wofost is None:
+            # potential ET (m/day)
+            self.totalPotET = pcr.ifthen(
+                self.landmask, self.cropKC * meteo.referencePotET
+            )
 
-        # potential bare soil evaporation and transpiration (m/day)
-        self.potBareSoilEvap = pcr.ifthen(
-            self.landmask, self.minCropKC * meteo.referencePotET
-        )
-        self.potTranspiration = pcr.max(
-            0.0, pcr.ifthen(self.landmask, self.totalPotET - self.potBareSoilEvap)
-        )
+            # potential bare soil evaporation and transpiration (m/day)
+            self.potBareSoilEvap = pcr.ifthen(
+                self.landmask, self.minCropKC * meteo.referencePotET
+            )
+            self.potTranspiration = pcr.max(
+                0.0, pcr.ifthen(self.landmask, self.totalPotET - self.potBareSoilEvap)
+            )
+        else:
+            crop = self.wofost.outputs
+
+            # potential bare soil evaporation and transpiration (m/day) of the crop model
+            # where it grows a crop; otherwise bare soil as in PCR-GLOBWB
+            potBareSoilEvap = pcr.cover(
+                crop.potential_bare_soil_evaporation,
+                self.minCropKC * meteo.referencePotET,
+            )
+            potTranspiration = pcr.cover(crop.potential_transpiration, 0.0)
+
+            self.potBareSoilEvap = pcr.ifthen(
+                self.landmask, pcr.max(0.0, potBareSoilEvap)
+            )
+            self.potTranspiration = pcr.ifthen(
+                self.landmask, pcr.max(0.0, potTranspiration)
+            )
+            self.totalPotET = self.potBareSoilEvap + self.potTranspiration
 
         if self.debugWaterBalance:
             vos.waterBalanceCheck(
@@ -1661,6 +1744,9 @@ class LandCover:
                 / (self.parameters.thickUpp000005 + self.parameters.thickUpp005030)
                 - 1.0,
             )
+            self.gradientUpp000005Upp005030 = pcr.cover(
+                self.gradientUpp000005Upp005030, 0.0
+            )
             # between Upp005030 and Low030150
             self.gradientUpp005030Low030150 = pcr.max(
                 0.0,
@@ -1668,6 +1754,9 @@ class LandCover:
                 * (self.matricSuctionUpp005030 - self.matricSuctionLow030150)
                 / (self.parameters.thickUpp005030 + self.parameters.thickLow030150)
                 - 1.0,
+            )
+            self.gradientUpp005030Low030150 = pcr.cover(
+                self.gradientUpp005030Low030150, 0.0
             )
 
         # RvB: initialize satAreaFrac
@@ -1973,6 +2062,11 @@ class LandCover:
         # Edwin (23 March 2015): no transpiration reduction in irrigated areas
         if self.irrigationType is not None and self.includeIrrigation:
             relActTranspiration = pcr.scalar(1.0)
+
+        # the crop model's water stress replaces the reduction above, also in irrigated areas;
+        # no transpiration where it grows no crop (its potential transpiration is zero there)
+        if self.wofost is not None:
+            relActTranspiration = pcr.cover(self.wofost.outputs.water_stress, 0.0)
 
         # partition potential transpiration (based on Rens's oldcalc script of 30 July 2015)
         if self.numberOfLayers == 2:
@@ -2282,6 +2376,7 @@ class LandCover:
                 ),
                 0.0,
             )
+            ADJUST = pcr.cover(ADJUST, 0.0)
             self.actBareSoilEvap = ADJUST * self.actBareSoilEvap
             self.percUpp000005 = ADJUST * self.percUpp000005
             self.actTranspiUpp000005 = ADJUST * self.actTranspiUpp000005
@@ -2295,6 +2390,7 @@ class LandCover:
                 ),
                 0.0,
             )
+            ADJUST = pcr.cover(ADJUST, 0.0)
             self.percUpp005030 = ADJUST * self.percUpp005030
             self.actTranspiUpp005030 = ADJUST * self.actTranspiUpp005030
 
@@ -2307,6 +2403,7 @@ class LandCover:
                 ),
                 0.0,
             )
+            ADJUST = pcr.cover(ADJUST, 0.0)
             self.percLow030150 = ADJUST * self.percLow030150
             self.actTranspiLow030150 = ADJUST * self.actTranspiLow030150
             self.interflow = ADJUST * self.interflow
@@ -2449,28 +2546,40 @@ class LandCover:
             )
             # if necessary, reduce the percolation input
             percUpp005030 = self.percUpp005030
-            self.percUpp005030 = pcr.max(
-                0.0,
-                percUpp005030
-                - pcr.max(0.0, self.storLow030150 - self.parameters.storCapLow030150),
-            )
-            self.storLow030150 = self.storLow030150 - percUpp005030 + self.percUpp005030
-            # if necessary, reduce the capillary rise input
-            capRiseLow030150 = self.capRiseLow030150
-            self.capRiseLow030150 = pcr.max(
-                0.0,
-                capRiseLow030150
-                - pcr.max(0.0, self.storLow030150 - self.parameters.storCapLow030150),
-            )
-            self.storLow030150 = (
-                self.storLow030150 - capRiseLow030150 + self.capRiseLow030150
-            )
-            # if necessary, increase the interflow outflow
-            addInterflow = pcr.max(
-                0.0, self.storLow030150 - self.parameters.storCapLow030150
-            )
-            self.interflow += addInterflow
-            self.storLow030150 -= addInterflow
+            if self.allowNegativePercolation:
+                # as in Rens's oldcalc script (see the 2-layer model): the percolation can be negative
+                self.percUpp005030 = percUpp005030 - pcr.max(
+                    0.0, self.storLow030150 - self.parameters.storCapLow030150
+                )
+            else:
+                self.percUpp005030 = pcr.max(
+                    0.0,
+                    percUpp005030
+                    - pcr.max(
+                        0.0, self.storLow030150 - self.parameters.storCapLow030150
+                    ),
+                )
+                self.storLow030150 = (
+                    self.storLow030150 - percUpp005030 + self.percUpp005030
+                )
+                # if necessary, reduce the capillary rise input
+                capRiseLow030150 = self.capRiseLow030150
+                self.capRiseLow030150 = pcr.max(
+                    0.0,
+                    capRiseLow030150
+                    - pcr.max(
+                        0.0, self.storLow030150 - self.parameters.storCapLow030150
+                    ),
+                )
+                self.storLow030150 = (
+                    self.storLow030150 - capRiseLow030150 + self.capRiseLow030150
+                )
+                # if necessary, increase the interflow outflow
+                addInterflow = pcr.max(
+                    0.0, self.storLow030150 - self.parameters.storCapLow030150
+                )
+                self.interflow += addInterflow
+                self.storLow030150 -= addInterflow
 
             self.storLow030150 = pcr.min(
                 self.storLow030150, self.parameters.storCapLow030150
@@ -2490,23 +2599,38 @@ class LandCover:
             )
             # if necessary, reduce the percolation input
             percUpp000005 = self.percUpp000005
-            self.percUpp000005 = pcr.max(
-                0.0,
-                percUpp000005
-                - pcr.max(0.0, self.storUpp005030 - self.parameters.storCapUpp005030),
-            )
-            self.storUpp005030 = self.storUpp005030 - percUpp000005 + self.percUpp000005
-            # if necessary, reduce the capillary rise input
-            capRiseUpp005030 = self.capRiseUpp005030
-            self.capRiseUpp005030 = pcr.max(
-                0.0,
-                capRiseUpp005030
-                - pcr.max(0.0, self.storUpp005030 - self.parameters.storCapUpp005030),
-            )
-            self.storUpp005030 = (
-                self.storUpp005030 - capRiseUpp005030 + self.capRiseUpp005030
-            )
-            # if necessary, introduce interflow outflow
+            if self.allowNegativePercolation:
+                # as in Rens's oldcalc script (see the 2-layer model): the percolation can be negative
+                self.percUpp000005 = percUpp000005 - pcr.max(
+                    0.0, self.storUpp005030 - self.parameters.storCapUpp005030
+                )
+                self.storUpp005030 = pcr.min(
+                    self.storUpp005030, self.parameters.storCapUpp005030
+                )
+            else:
+                self.percUpp000005 = pcr.max(
+                    0.0,
+                    percUpp000005
+                    - pcr.max(
+                        0.0, self.storUpp005030 - self.parameters.storCapUpp005030
+                    ),
+                )
+                self.storUpp005030 = (
+                    self.storUpp005030 - percUpp000005 + self.percUpp000005
+                )
+                # if necessary, reduce the capillary rise input
+                capRiseUpp005030 = self.capRiseUpp005030
+                self.capRiseUpp005030 = pcr.max(
+                    0.0,
+                    capRiseUpp005030
+                    - pcr.max(
+                        0.0, self.storUpp005030 - self.parameters.storCapUpp005030
+                    ),
+                )
+                self.storUpp005030 = (
+                    self.storUpp005030 - capRiseUpp005030 + self.capRiseUpp005030
+                )
+            # if necessary, introduce interflow outflow (none with negative percolation)
             self.interflowUpp005030 = pcr.max(
                 0.0, self.storUpp005030 - self.parameters.storCapUpp005030
             )

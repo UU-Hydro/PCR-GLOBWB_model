@@ -61,12 +61,16 @@ class PCRGlobWB:
 
         self.meteo = meteo.Meteo(self._configuration, self.landmask, initialState)
         self.landSurface = landSurface.LandSurface(
-            self._configuration, self.landmask, initialState
+            self._configuration, self.landmask, self._modelTime, initialState
         )
         self.groundwater = groundwater.Groundwater(
             self._configuration, self.landmask, initialState
         )
         self.routing = routing.Routing(self._configuration, initialState, self.lddMap)
+
+    def finalize(self):
+        # end the simulation of the coupled models (WOFOST), after the last time step
+        self.landSurface.finalize()
 
     def dumpState(self, outputDirectory, specific_date_string=None):
         # write all states to disk to allow restarting
@@ -324,6 +328,9 @@ class PCRGlobWB:
         result["landSurface"] = self.landSurface.getState()
         result["groundwater"] = self.groundwater.getState()
         result["routing"] = self.routing.getState()
+        # WOFOST writes its own states: only where they are
+        if self.landSurface.wofost is not None:
+            result["wofost"] = self.landSurface.wofost.states
 
         return result
 
