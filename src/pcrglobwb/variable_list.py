@@ -1511,17 +1511,6 @@ comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
 
-pcrglobwb_variable_name = "relativeGroundwaterHead"
-netcdf_short_name[pcrglobwb_variable_name] = "relativeGroundwaterHead"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "groundwaterVolumeEstimate"
 netcdf_short_name[pcrglobwb_variable_name] = "groundwater_volume_estimate"
 netcdf_unit[pcrglobwb_variable_name] = "m3"
