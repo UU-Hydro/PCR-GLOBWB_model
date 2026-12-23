@@ -1178,32 +1178,6 @@ comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
 
-pcrglobwb_variable_name = "floodDepth"
-netcdf_short_name[pcrglobwb_variable_name] = "flood_innundation_depth"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = (
-    "Flood innundation depth above the channel flood plain. Not including flood overtopping reservoirs and lakes."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "floodVolume"
-netcdf_short_name[pcrglobwb_variable_name] = "flood_innundation_volume"
-netcdf_unit[pcrglobwb_variable_name] = "m3"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = (
-    "Flood innundation volume above the channel storage capacity. Not including flood overtopping reservoirs and lakes."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "surfaceWaterLevel"
 netcdf_short_name[pcrglobwb_variable_name] = "surface_water_level"
 netcdf_unit[pcrglobwb_variable_name] = "m"
@@ -1339,39 +1313,6 @@ comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "irrigationWaterWithdrawalVolume"
-netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "domesticWaterConsumptionVolume"
-netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "industryWaterConsumptionVolume"
-netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "livestockWaterConsumptionVolume"
 netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
 netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
 netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
@@ -1713,18 +1654,6 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = (
     "unrouted Urban Surface Runoff TDS loadings (for salinity pollution)"
 )
-latex_symbol[pcrglobwb_variable_name] = None
-
-# irrigation return flow
-pcrglobwb_variable_name = "Irr_RF"
-netcdf_short_name[pcrglobwb_variable_name] = "Irr_RF"
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = "irrigation_return_flow"
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = "irrigation return flows"
 latex_symbol[pcrglobwb_variable_name] = None
 
 # unrouted irrigation TDS loads
