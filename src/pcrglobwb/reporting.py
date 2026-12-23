@@ -1066,6 +1066,16 @@ class Reporting:
                 self.groundwaterVolumeEstimate, self._model.routing.lddMap
             )
 
+    def write_output(self, var, output_type, field, timeStamp, name_prefix=""):
+        if self.landmask_for_reporting is not None:
+            field = pcr.ifthen(self.landmask_for_reporting, field)
+        self.netcdfObj.data2NetCDF(
+            f"{self.outNCDir}/{var}_{output_type}_output.nc",
+            f"{name_prefix}{varDicts.netcdf_short_name[var]}",
+            pcr.pcr2numpy(field, vos.MV),
+            timeStamp,
+        )
+
     def report(self):
         self.post_processing()
 
@@ -1079,20 +1089,7 @@ class Reporting:
         # daily netCDF output
         if self.outDailyTotNC[0] != "None":
             for var in self.outDailyTotNC:
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
-                short_name = varDicts.netcdf_short_name[var]
-
-                self.netcdfObj.data2NetCDF(
-                    f"{self.outNCDir}/{var}_dailyTot_output.nc",
-                    short_name,
-                    pcr.pcr2numpy(self.__getattribute__(var), vos.MV),
-                    timeStamp,
-                )
+                self.write_output(var, "dailyTot", vars(self)[var], timeStamp)
 
         # weekly totals
         if self.outWeekTotNC[0] != "None":
@@ -1113,13 +1110,8 @@ class Reporting:
 
                 # total and report (53 weeks per year)
                 if self._modelTime.doy % 7 == 0 or self._modelTime.endYear:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_weekTot_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}WeekTot"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "weekTot", vars(self)[f"{var}WeekTot"], timeStamp
                     )
                     vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
 
@@ -1150,13 +1142,8 @@ class Reporting:
                         vars(self)[f"{var}WeekTot"] / vars(self)[f"{var}_ndays_week"],
                         pcr.scalar(vos.MV),
                     )
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_weekAvg_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}WeekAvg"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "weekAvg", vars(self)[f"{var}WeekAvg"], timeStamp
                     )
 
                     vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
@@ -1171,12 +1158,6 @@ class Reporting:
                     vars(self)[f"{var}MonthTot"] = pcr.scalar(0.0)
                     vars(self)[f"{var}_ndays_month"] = pcr.scalar(0.0)
 
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
                 valid = pcr.ifthen(
                     pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
                 )
@@ -1188,14 +1169,8 @@ class Reporting:
                 )
 
                 if self._modelTime.endMonth:
-
-                    short_name = varDicts.netcdf_short_name[var]
-
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthTot_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}MonthTot"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "monthTot", vars(self)[f"{var}MonthTot"], timeStamp
                     )
         # averages
         if self.outMonthAvgNC[0] != "None":
@@ -1208,12 +1183,6 @@ class Reporting:
                     if self._modelTime.timeStepPCR == 1 or self._modelTime.day == 1:
                         vars(self)[f"{var}MonthTot"] = pcr.scalar(0.0)
                         vars(self)[f"{var}_ndays_month"] = pcr.scalar(0.0)
-
-                    # mask for reporting
-                    if self.landmask_for_reporting is not None:
-                        vars(self)[var] = pcr.ifthen(
-                            self.landmask_for_reporting, vars(self)[var]
-                        )
 
                     valid = pcr.ifthen(
                         pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
@@ -1231,12 +1200,8 @@ class Reporting:
                         vars(self)[f"{var}MonthTot"] / vars(self)[f"{var}_ndays_month"],
                         pcr.scalar(vos.MV),
                     )
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthAvg_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}MonthAvg"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "monthAvg", vars(self)[f"{var}MonthAvg"], timeStamp
                     )
 
         # end of month
@@ -1244,14 +1209,7 @@ class Reporting:
             for var in self.outMonthEndNC:
 
                 if self._modelTime.endMonth:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthEnd_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(var), vos.MV),
-                        timeStamp,
-                    )
+                    self.write_output(var, "monthEnd", vars(self)[var], timeStamp)
 
         # maximum
         if self.outMonthMaxNC[0] != "None":
@@ -1262,24 +1220,13 @@ class Reporting:
                     vars(self)[f"{var}MonthMax"] = pcr.scalar(0.0)
                     vars(self)[f"{var}MonthMax"] = vars(self)[var]
 
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
                 vars(self)[f"{var}MonthMax"] = pcr.max(
                     vars(self)[var], vars(self)[f"{var}MonthMax"]
                 )
 
                 if self._modelTime.endMonth:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthMax_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}MonthMax"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "monthMax", vars(self)[f"{var}MonthMax"], timeStamp
                     )
 
         # yearly netCDF output: totals
@@ -1290,12 +1237,6 @@ class Reporting:
                 if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
                     vars(self)[f"{var}AnnuaTot"] = pcr.scalar(0.0)
                     vars(self)[f"{var}_ndays_year"] = pcr.scalar(0.0)
-
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
 
                 valid = pcr.ifthen(
                     pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
@@ -1308,13 +1249,8 @@ class Reporting:
                 )
 
                 if self._modelTime.endYear:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaTot_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}AnnuaTot"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "annuaTot", vars(self)[f"{var}AnnuaTot"], timeStamp
                     )
 
         # averages
@@ -1328,12 +1264,6 @@ class Reporting:
                     if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
                         vars(self)[f"{var}AnnuaTot"] = pcr.scalar(0.0)
                         vars(self)[f"{var}_ndays_year"] = pcr.scalar(0.0)
-
-                    # mask for reporting
-                    if self.landmask_for_reporting is not None:
-                        vars(self)[var] = pcr.ifthen(
-                            self.landmask_for_reporting, vars(self)[var]
-                        )
 
                     valid = pcr.ifthen(
                         pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
@@ -1352,13 +1282,8 @@ class Reporting:
                         vars(self)[f"{var}AnnuaTot"] / vars(self)[f"{var}_ndays_year"],
                         pcr.scalar(vos.MV),
                     )
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaAvg_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}AnnuaAvg"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "annuaAvg", vars(self)[f"{var}AnnuaAvg"], timeStamp
                     )
 
         # end of year
@@ -1366,14 +1291,7 @@ class Reporting:
             for var in self.outAnnuaEndNC:
 
                 if self._modelTime.endYear:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaEnd_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(var), vos.MV),
-                        timeStamp,
-                    )
+                    self.write_output(var, "annuaEnd", vars(self)[var], timeStamp)
 
         # maximum
         if self.outAnnuaMaxNC[0] != "None":
@@ -1384,24 +1302,13 @@ class Reporting:
                     vars(self)[f"{var}AnnuaMax"] = pcr.scalar(0.0)
                     vars(self)[f"{var}AnnuaMax"] = vars(self)[var]
 
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
                 vars(self)[f"{var}AnnuaMax"] = pcr.max(
                     vars(self)[var], vars(self)[f"{var}AnnuaMax"]
                 )
 
                 if self._modelTime.endYear:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaMax_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}AnnuaMax"), vos.MV),
-                        timeStamp,
+                    self.write_output(
+                        var, "annuaMax", vars(self)[f"{var}AnnuaMax"], timeStamp
                     )
 
         # daily upstream average (through the LDD)
@@ -1414,12 +1321,6 @@ class Reporting:
                         self._model.routing.cellArea, self._model.routing.lddMap
                     )
 
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
                 # upstream average
                 vars(self)[f"{var}DailyTotUpsAvg"] = (
                     pcr.catchmenttotal(
@@ -1428,14 +1329,10 @@ class Reporting:
                     )
                     / self.upstream_area
                 )
-
-                short_name = f"upstream_average_{varDicts.netcdf_short_name[var]}"
-
-                self.netcdfObj.data2NetCDF(
-                    f"{self.outNCDir}/{var}_dailyTotUpsAvg_output.nc",
-                    short_name,
-                    pcr.pcr2numpy(
-                        self.__getattribute__(f"{var}DailyTotUpsAvg"), vos.MV
-                    ),
+                self.write_output(
+                    var,
+                    "dailyTotUpsAvg",
+                    vars(self)[f"{var}DailyTotUpsAvg"],
                     timeStamp,
+                    name_prefix="upstream_average_",
                 )
