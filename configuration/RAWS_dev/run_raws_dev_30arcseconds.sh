@@ -7,30 +7,31 @@ REPO_ROOT="$(cd "$CONFIG_DIR/../.." && pwd)"
 # ---------------------------------------------------------------------------
 # settings
 # ---------------------------------------------------------------------------
-DATA_CATALOGUE_DIR=/scratch/depfg/7006713/temp/quick_commit/RAWS/RAWS_data_catalogue/CATALOGUE/TEST_CASES/
-DATA_DIR="${REPO_ROOT}/../data"
+DATA_CATALOGUE_DIR=/scratch/depfg/RAWS/TEST_CASES/
+DATA_DIR="${REPO_ROOT}/../data/input"
+OUTPUT_DIR="${REPO_ROOT}/../data/output"
 
 START_DATE=2000-01-01
 END_DATE=2000-01-07
 
-INPUT_DIR="$DATA_DIR/CATALOGUE/TEST_CASES/rhine"
+INPUT_DIR="$DATA_DIR/TEST_CASES/rhine"
 CLONE_MAP="clone_maps/sub_basins/30arcseconds/rhine_30arcseconds_1_1"
 
 # ---------------------------------------------------------------------------
 # get data
 # ---------------------------------------------------------------------------
-mkdir -p "$DATA_DIR/CATALOGUE"
+mkdir -p "$DATA_DIR"
 
 pixi run --manifest-path "$REPO_ROOT/pixi.toml" \
     rsync -avh --delete --partial --info=progress2 \
-    "eejit:${DATA_CATALOGUE_DIR%/}" "$DATA_DIR/CATALOGUE"
+    "eejit:${DATA_CATALOGUE_DIR%/}" "$DATA_DIR"
 
 # ---------------------------------------------------------------------------
 # 1/2 PCR-GLOBWB on its own
 # ---------------------------------------------------------------------------
 pixi run --manifest-path "$REPO_ROOT/pixi.toml" pcrglobwb-run \
     "$REPO_ROOT/configuration/run_with_args/pcrglobwb/pcrglobwb_30arcseconds.ini" \
-    --set globalOptions.outputDir="$DATA_DIR/output/30arcseconds/pcrglobwb" \
+    --set globalOptions.outputDir="$OUTPUT_DIR/30arcseconds/pcrglobwb" \
     --set globalOptions.inputDir="$INPUT_DIR" \
     --set globalOptions.clone="$CLONE_MAP" \
     --set globalOptions.startTime="$START_DATE" \
@@ -41,7 +42,7 @@ pixi run --manifest-path "$REPO_ROOT/pixi.toml" pcrglobwb-run \
 # ---------------------------------------------------------------------------
 pixi run --manifest-path "$REPO_ROOT/pixi.toml" pcrglobwb-run \
     "$REPO_ROOT/configuration/run_with_args/online_pcrglobwb_qualloc/online_pcrglobwb_qualloc_30arcseconds.ini" \
-    --set globalOptions.mainOutputDir="$DATA_DIR/output/30arcseconds/online_pcrglobwb_qualloc" \
+    --set globalOptions.mainOutputDir="$OUTPUT_DIR/30arcseconds/online_pcrglobwb_qualloc" \
     --set globalOptions.inputDir="$INPUT_DIR" \
     --set globalOptions.clone="$CLONE_MAP" \
     --set globalOptions.startTime="$START_DATE" \
