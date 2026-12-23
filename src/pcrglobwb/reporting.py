@@ -557,6 +557,16 @@ class Reporting:
         # routing.local_input_to_surface_water / routing.cellArea
         self.totalRunoff = self.runoff + self.local_water_body_flux
 
+        # accumulated total runoff along the drainage network (m3/s)
+        if "accuTotalRunoff" in self.variables_for_report:
+            self.accuTotalRunoff = (
+                pcr.catchmenttotal(
+                    self.totalRunoff * self._model.routing.cellArea,
+                    self._model.routing.lddMap,
+                )
+                / vos.secondsPerDay()
+            )
+
         # water body evaporation from surface water fractions only (m)
         self.waterBodyActEvaporation = self._model.routing.waterBodyEvaporation
         self.waterBodyPotEvaporation = self._model.routing.waterBodyPotEvap
