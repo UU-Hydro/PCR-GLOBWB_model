@@ -1094,33 +1094,9 @@ class Reporting:
         # weekly totals
         if self.outWeekTotNC[0] != "None":
             for var in self.outWeekTotNC:
-                # initialize at the start of the simulation or reset at the start of the year
-                if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
-                    vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
 
-                valid = pcr.ifthen(
-                    pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
-                )
-                vars(self)[f"{var}WeekTot"] += pcr.ifthenelse(
-                    valid, vars(self)[var], pcr.scalar(0.0)
-                )
-                vars(self)[f"{var}_ndays_week"] += pcr.ifthenelse(
-                    valid, pcr.scalar(1.0), pcr.scalar(0.0)
-                )
-
-                # total and report (53 weeks per year)
-                if self._modelTime.doy % 7 == 0 or self._modelTime.endYear:
-                    self.write_output(
-                        var, "weekTot", vars(self)[f"{var}WeekTot"], timeStamp
-                    )
-                    vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
-
-        # weekly averages
-        if self.outWeekAvgNC[0] != "None":
-            for var in self.outWeekAvgNC:
-
-                # initialize at the start of the simulation or reset at the start of the year
-                if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
+                # initialize at the start of the simulation or reset at the start of the week
+                if self._modelTime.timeStepPCR == 1 or self._modelTime.startWeek:
                     vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
                     vars(self)[f"{var}_ndays_week"] = pcr.scalar(0.0)
 
@@ -1134,9 +1110,36 @@ class Reporting:
                     valid, pcr.scalar(1.0), pcr.scalar(0.0)
                 )
 
-                # average and report (53 weeks per year)
-                if self._modelTime.doy % 7 == 0 or self._modelTime.endYear:
+                # total and report
+                if self._modelTime.endWeek:
+                    self.write_output(
+                        var, "weekTot", vars(self)[f"{var}WeekTot"], timeStamp
+                    )
 
+        # weekly averages
+        if self.outWeekAvgNC[0] != "None":
+            for var in self.outWeekAvgNC:
+
+                # only if no accumulator is defined
+                if var not in self.outWeekTotNC:
+
+                    # initialize at the start of the simulation or reset at the start of the week
+                    if self._modelTime.timeStepPCR == 1 or self._modelTime.startWeek:
+                        vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
+                        vars(self)[f"{var}_ndays_week"] = pcr.scalar(0.0)
+
+                    valid = pcr.ifthen(
+                        pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
+                    )
+                    vars(self)[f"{var}WeekTot"] += pcr.ifthenelse(
+                        valid, vars(self)[var], pcr.scalar(0.0)
+                    )
+                    vars(self)[f"{var}_ndays_week"] += pcr.ifthenelse(
+                        valid, pcr.scalar(1.0), pcr.scalar(0.0)
+                    )
+
+                # average and report
+                if self._modelTime.endWeek:
                     vars(self)[f"{var}WeekAvg"] = pcr.ifthenelse(
                         vars(self)[f"{var}_ndays_week"] > 0.0,
                         vars(self)[f"{var}WeekTot"] / vars(self)[f"{var}_ndays_week"],
@@ -1145,9 +1148,6 @@ class Reporting:
                     self.write_output(
                         var, "weekAvg", vars(self)[f"{var}WeekAvg"], timeStamp
                     )
-
-                    vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
-                    vars(self)[f"{var}_ndays_week"] = pcr.scalar(0.0)
 
         # monthly netCDF output: totals
         if self.outMonthTotNC[0] != "None":
