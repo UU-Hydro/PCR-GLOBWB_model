@@ -1,5 +1,4 @@
 import argparse
-import glob
 import logging
 import logging.handlers
 import os
@@ -129,9 +128,12 @@ def main():
             shutil.rmtree(path)
         os.makedirs(path)
 
-    # TODO: subfolders are not copied
-    for filename in glob.glob(os.path.join(configuration.starting_directory, "*.py")):
-        shutil.copy(filename, configuration.scriptDir)
+    shutil.copytree(
+        configuration.starting_directory,
+        configuration.scriptDir,
+        ignore=shutil.ignore_patterns("__pycache__"),
+        dirs_exist_ok=True,
+    )
 
     # all pcr.report files are written to the working directory
     os.chdir(configuration.mapsDir)
