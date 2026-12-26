@@ -122,6 +122,50 @@ class Reporting:
                 long_name,
             )
 
+        # end of week
+        self.outWeekEndNC = self._output_vars("outWeekEndNC")
+        for var in self.outWeekEndNC:
+            logger.info(f"Creating weekly end netcdf for {var}")
+
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
+
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_weekEnd_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
+
+        # weekly maximum
+        self.outWeekMaxNC = self._output_vars("outWeekMaxNC")
+        for var in self.outWeekMaxNC:
+            logger.info(f"Creating weekly maximum netcdf for {var}")
+
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
+
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_weekMax_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
+
         # monthly totals
         self.outMonthTotNC = self._output_vars("outMonthTotNC")
         for var in self.outMonthTotNC:
@@ -342,6 +386,8 @@ class Reporting:
             self.outDailyTotNC
             + self.outWeekTotNC
             + self.outWeekAvgNC
+            + self.outWeekEndNC
+            + self.outWeekMaxNC
             + self.outMonthTotNC
             + self.outMonthAvgNC
             + self.outMonthEndNC
@@ -1193,6 +1239,29 @@ class Reporting:
                 )
                 self.write_output(
                     var, "weekAvg", vars(self)[f"{var}WeekAvg"], timeStamp
+                )
+
+        # end of week
+        for var in self.outWeekEndNC:
+
+            if self._modelTime.endWeek:
+                self.write_output(var, "weekEnd", vars(self)[var], timeStamp)
+
+        # maximum
+        for var in self.outWeekMaxNC:
+
+            # initialize at the start of the simulation or reset at the start of the week
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.startWeek:
+                vars(self)[f"{var}WeekMax"] = pcr.scalar(0.0)
+                vars(self)[f"{var}WeekMax"] = vars(self)[var]
+
+            vars(self)[f"{var}WeekMax"] = pcr.max(
+                vars(self)[var], vars(self)[f"{var}WeekMax"]
+            )
+
+            if self._modelTime.endWeek:
+                self.write_output(
+                    var, "weekMax", vars(self)[f"{var}WeekMax"], timeStamp
                 )
 
         # monthly netCDF output: totals
