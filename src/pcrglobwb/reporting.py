@@ -1,5 +1,6 @@
 import datetime
 import logging
+import os
 
 import pcraster as pcr
 
@@ -32,6 +33,8 @@ class Reporting:
                 configuration.tmpDir,
                 configuration.globalOptions["inputDir"],
             )
+
+        self.report_static_parameters()
 
     def _output_vars(self, option):
         names = self.configuration.reportingOptions.get(option, "None").split(",")
@@ -355,15 +358,71 @@ class Reporting:
         self.basic_post_processing()
         self.additional_post_processing()
 
-        # save model parameters that are constant over time
-        if self._modelTime.timeStepPCR == 1:
-            # recession coefficient (day-1)
-            pcr.report(
-                pcr.ifthen(
-                    self._model.routing.landmask, self._model.groundwater.recessionCoeff
-                ),
-                f"{self.configuration.mapsDir}/globalalpha.map",
-            )
+    def report_static_parameters(self):
+        groundwater = {"static": self._model.groundwater}
+        routing = {"static": self._model.routing}
+        soil_sets = self._model.landSurface.soil_topo_parameters
+        soil = {"static": soil_sets["default"]}
+        # land cover types without their own soil parameters share the default object
+        for coverType, parameters in soil_sets.items():
+            if parameters is not soil_sets["default"]:
+                soil[f"{coverType}_static"] = parameters
+
+        sources = {
+            "recessionCoeff": groundwater,
+            "specificYield": groundwater,
+            "kSatAquifer": groundwater,
+            "riverBedConductivity": groundwater,
+            "totalGroundwaterThickness": groundwater,
+            "cellArea": routing,
+            "channelLength": routing,
+            "gradient": routing,
+            "manningsN": routing,
+            "rootZoneWaterStorageCap": soil,
+            # two soil layers
+            "kSatUpp": soil,
+            "kSatLow": soil,
+            "storCapUpp": soil,
+            "storCapLow": soil,
+            # three soil layers
+            "kSatUpp000005": soil,
+            "kSatUpp005030": soil,
+            "kSatLow030150": soil,
+            "storCapUpp000005": soil,
+            "storCapUpp005030": soil,
+            "storCapLow030150": soil,
+        }
+
+        static_dir = f"{self.outNCDir}/static"
+        for var in self._output_vars("outStaticNC"):
+            if var not in sources:
+                raise ValueError(
+                    f"outStaticNC: unknown parameter {var}, choose from {', '.join(sources)}"
+                )
+            for output_type, source in sources[var].items():
+                field = getattr(source, var, None)
+                if field is None:
+                    raise ValueError(
+                        f"outStaticNC: {var} is not used in this model configuration"
+                    )
+
+                logger.info(f"Creating {output_type} netcdf for {var}")
+
+                os.makedirs(static_dir, exist_ok=True)
+                self.netcdfObj.createNetCDF(
+                    f"{static_dir}/{var}_{output_type}_output.nc",
+                    varDicts.netcdf_short_name[var],
+                    varDicts.netcdf_unit[var],
+                    varDicts.netcdf_long_name[var],
+                    static=True,
+                )
+                self.write_output(
+                    var,
+                    output_type,
+                    pcr.ifthen(self._model.routing.landmask, field),
+                    None,
+                    out_dir=static_dir,
+                )
 
     def basic_post_processing(self):
         # forcing
@@ -1056,11 +1115,13 @@ class Reporting:
                 self.groundwaterThicknessEstimate * self._model.routing.cellArea
             )
 
-    def write_output(self, var, output_type, field, timeStamp, name_prefix=""):
+    def write_output(
+        self, var, output_type, field, timeStamp, name_prefix="", out_dir=None
+    ):
         if self.landmask_for_reporting is not None:
             field = pcr.ifthen(self.landmask_for_reporting, field)
         self.netcdfObj.data2NetCDF(
-            f"{self.outNCDir}/{var}_{output_type}_output.nc",
+            f"{out_dir or self.outNCDir}/{var}_{output_type}_output.nc",
             f"{name_prefix}{varDicts.netcdf_short_name[var]}",
             pcr.pcr2numpy(field, vos.MV),
             timeStamp,

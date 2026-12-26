@@ -2277,3 +2277,237 @@ netcdf_long_name[pcrglobwb_variable_name] = "pathogen_concentration"
 description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = "In-stream pathogen (FC) concentration in cfu.100ml"
 latex_symbol[pcrglobwb_variable_name] = None
+
+# ======================================================================================
+# STATIC MODEL PARAMETERS (outStaticNC): constant over time, written once at startup
+# ======================================================================================
+
+pcrglobwb_variable_name = "recessionCoeff"
+netcdf_short_name[pcrglobwb_variable_name] = "groundwater_recession_coefficient"
+netcdf_unit[pcrglobwb_variable_name] = "day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "specificYield"
+netcdf_short_name[pcrglobwb_variable_name] = "aquifer_specific_yield"
+netcdf_unit[pcrglobwb_variable_name] = "1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatAquifer"
+netcdf_short_name[pcrglobwb_variable_name] = "aquifer_saturated_hydraulic_conductivity"
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "riverBedConductivity"
+netcdf_short_name[pcrglobwb_variable_name] = "river_bed_hydraulic_conductivity"
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "totalGroundwaterThickness"
+netcdf_short_name[pcrglobwb_variable_name] = "total_groundwater_thickness"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "cellArea"
+netcdf_short_name[pcrglobwb_variable_name] = "cell_area"
+netcdf_unit[pcrglobwb_variable_name] = "m2"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "channelLength"
+netcdf_short_name[pcrglobwb_variable_name] = "channel_length"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "gradient"
+netcdf_short_name[pcrglobwb_variable_name] = "channel_gradient"
+netcdf_unit[pcrglobwb_variable_name] = "m.m-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "manningsN"
+netcdf_short_name[pcrglobwb_variable_name] = "channel_manning_coefficient"
+netcdf_unit[pcrglobwb_variable_name] = "s.m-1/3"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatUpp"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "upper_soil_saturated_hydraulic_conductivity"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatLow"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "lower_soil_saturated_hydraulic_conductivity"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapUpp"
+netcdf_short_name[pcrglobwb_variable_name] = "upper_soil_storage_capacity"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapLow"
+netcdf_short_name[pcrglobwb_variable_name] = "lower_soil_storage_capacity"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatUpp000005"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "soil_saturated_hydraulic_conductivity_0_5cm"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatUpp005030"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "soil_saturated_hydraulic_conductivity_5_30cm"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatLow030150"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "soil_saturated_hydraulic_conductivity_30_150cm"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapUpp000005"
+netcdf_short_name[pcrglobwb_variable_name] = "soil_storage_capacity_0_5cm"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapUpp005030"
+netcdf_short_name[pcrglobwb_variable_name] = "soil_storage_capacity_5_30cm"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapLow030150"
+netcdf_short_name[pcrglobwb_variable_name] = "soil_storage_capacity_30_150cm"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "rootZoneWaterStorageCap"
+netcdf_short_name[pcrglobwb_variable_name] = "root_zone_water_storage_capacity"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
