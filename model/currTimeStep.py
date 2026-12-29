@@ -41,9 +41,13 @@ class ModelTime(object):
     ):
         # get startTime, endTime, nrOfTimeSteps
         sd = str(strStartTime).split("-")
-        self._startTime = datetime.date(int(sd[0]), int(sd[1]), int(sd[2]))
+        start = datetime.date(int(sd[0]), int(sd[1]), int(sd[2]))
         ed = str(strEndTime).split("-")
-        self._endTime = datetime.date(int(ed[0]), int(ed[1]), int(ed[2]))
+        end = datetime.date(int(ed[0]), int(ed[1]), int(ed[2]))
+        if end < start:
+            raise ValueError("Simulation end date precedes the start date.")
+        self._startTime = start
+        self._endTime = end
         self._nrOfTimeSteps = 1 + (self.endTime - self.startTime).days
         self._spinUpStatus = False
         if showNumberOfTimeSteps == True:
