@@ -39,105 +39,42 @@ class Reporting:
         )
 
     def initiate_reporting(self):
+        # output directory for netCDF files
+        self.outNCDir = str(self.configuration.outNCDir)
 
-        if (
-            "is_sub_run" in self.configuration.reportingOptions
-            and self.configuration.reportingOptions["is_sub_run"] == "True"
-        ):
-            # output directory for netCDF files
-            self.outNCDir = str(self.configuration.outNCDir)
-
-            # RvB (23 Feb 2017): specific attributes to allow for multiple netcdfAttributes
-            if "netcdfAttributesOptions" in vars(self.configuration):
-                logger.info(
-                    "Passing specific netcdf attributes to the output files created"
-                )
-                specificAttributeDictionary = self.configuration.netcdfAttributesOptions
-            else:
-                specificAttributeDictionary = None
-            self.netcdfObj = PCR2netCDF(self.configuration, specificAttributeDictionary)
-
-            # netCDF output: daily
-            self.outDailyTotNC = self._output_vars("outDailyTotNC")
-
-            # monthly totals
-            self.outMonthTotNC = self._output_vars("outMonthTotNC")
-
-            # monthly averages
-            self.outMonthAvgNC = self._output_vars("outMonthAvgNC")
-
-            # end of month
-            self.outMonthEndNC = self._output_vars("outMonthEndNC")
-
-            # monthly maximum
-            self.outMonthMaxNC = self._output_vars("outMonthMaxNC")
-
-            # yearly totals
-            self.outAnnuaTotNC = self._output_vars("outAnnuaTotNC")
-
-            # yearly averages
-            self.outAnnuaAvgNC = self._output_vars("outAnnuaAvgNC")
-
-            # end of year
-            self.outAnnuaEndNC = self._output_vars("outAnnuaEndNC")
-
-            # yearly maximum
-            self.outAnnuaMaxNC = self._output_vars("outAnnuaMaxNC")
-
-            # daily upstream average (through the LDD)
-            self.outDailyTotUpsAvgNC = self._output_vars("outDailyTotUpsAvgNC")
-
-            # variables to report
-            self.variables_for_report = (
-                self.outDailyTotNC
-                + self.outMonthTotNC
-                + self.outMonthAvgNC
-                + self.outMonthEndNC
-                + self.outMonthMaxNC
-                + self.outAnnuaTotNC
-                + self.outAnnuaAvgNC
-                + self.outAnnuaEndNC
-                + self.outMonthMaxNC
-                + self.outDailyTotUpsAvgNC
+        # RvB (23 Feb 2017): specific attributes to allow for multiple netcdfAttributes
+        if "netcdfAttributesOptions" in vars(self.configuration):
+            logger.info(
+                "Passing specific netcdf attributes to the output files created"
             )
-
+            specificAttributeDictionary = self.configuration.netcdfAttributesOptions
         else:
-            # output directory for netCDF files
-            self.outNCDir = str(self.configuration.outNCDir)
+            specificAttributeDictionary = None
+        self.netcdfObj = PCR2netCDF(self.configuration, specificAttributeDictionary)
 
-            # RvB (23 Feb 2017): specific attributes to allow for multiple netcdfAttributes
-            if "netcdfAttributesOptions" in vars(self.configuration):
-                logger.info(
-                    "Passing specific netcdf attributes to the output files created"
+        # netCDF output: daily
+        self.outDailyTotNC = self._output_vars("outDailyTotNC")
+        if self.outDailyTotNC[0] != "None":
+            for var in self.outDailyTotNC:
+
+                logger.info(f"Creating daily netcdf for {var}")
+
+                short_name = varDicts.netcdf_short_name[var]
+                unit = varDicts.netcdf_unit[var]
+                long_name = varDicts.netcdf_long_name[var]
+                if long_name is None:
+                    long_name = short_name
+                standard_name = short_name
+                if var in varDicts.netcdf_standard_name:
+                    standard_name = varDicts.netcdf_standard_name[var]
+
+                self.netcdfObj.createNetCDF(
+                    f"{self.outNCDir}/{var}_dailyTot_output.nc",
+                    short_name,
+                    unit,
+                    long_name,
+                    standard_name,
                 )
-                specificAttributeDictionary = self.configuration.netcdfAttributesOptions
-            else:
-                specificAttributeDictionary = None
-            self.netcdfObj = PCR2netCDF(self.configuration, specificAttributeDictionary)
-
-            # netCDF output: daily
-            self.outDailyTotNC = self._output_vars("outDailyTotNC")
-            if self.outDailyTotNC[0] != "None":
-                for var in self.outDailyTotNC:
-
-                    logger.info(f"Creating daily netcdf for {var}")
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    unit = varDicts.netcdf_unit[var]
-                    long_name = varDicts.netcdf_long_name[var]
-                    if long_name is None:
-                        long_name = short_name
-                    standard_name = short_name
-                    if var in varDicts.netcdf_standard_name:
-                        standard_name = varDicts.netcdf_standard_name[var]
-
-                    self.netcdfObj.createNetCDF(
-                        f"{self.outNCDir}/{var}_dailyTot_output.nc",
-                        short_name,
-                        unit,
-                        long_name,
-                        standard_name,
-                    )
 
         # weekly totals
         self.outWeekTotNC = self._output_vars("outWeekTotNC")

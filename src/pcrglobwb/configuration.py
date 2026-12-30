@@ -195,8 +195,12 @@ class Configuration:
         if "refETPotFileNC_set_per_year" not in self.meteoOptions:
             self.meteoOptions["refETPotFileNC_set_per_year"] = "False"
 
-        if "is_sub_run" not in self.reportingOptions:
-            self.reportingOptions["is_sub_run"] = "False"
+        # ignoring this option would wipe the output the user meant to append to
+        if self.reportingOptions.get("is_sub_run") == "True":
+            raise ValueError(
+                "reportingOptions.is_sub_run is no longer supported; "
+                "use a separate outputDir for each run and merge the output afterwards"
+            )
 
         # TODO: repair key names when running a 3-layer model with 2-layer initial conditions (and vice versa)
 
