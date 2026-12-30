@@ -119,6 +119,15 @@ class ModelTime:
     def endMonth(self):
         return self.isLastDayOfMonth()
 
+    # weeks run from Monday to Sunday
+    @property
+    def startWeek(self):
+        return self._currTime.weekday() == 0
+
+    @property
+    def endWeek(self):
+        return self._currTime.weekday() == 6
+
     # TODO: use isLastDayOfYear
     @property
     def endYear(self):

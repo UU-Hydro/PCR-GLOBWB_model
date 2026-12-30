@@ -386,18 +386,6 @@ comment[pcrglobwb_variable_name] = (
 )
 latex_symbol[pcrglobwb_variable_name] = None
 
-pcrglobwb_variable_name = "totalGroundwaterRecharge"
-netcdf_short_name[pcrglobwb_variable_name] = "total_groundwater_recharge"
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = "nncluding "
-latex_symbol[pcrglobwb_variable_name] = None
-pcr_short_name[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "irrGrossDemand"
 netcdf_short_name[pcrglobwb_variable_name] = "irrigation_gross_demand"
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
@@ -412,7 +400,7 @@ latex_symbol[pcrglobwb_variable_name] = None
 pcrglobwb_variable_name = "irrGrossDemandVolume"
 netcdf_short_name[pcrglobwb_variable_name] = "irrigation_gross_demand_volume"
 netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
 netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
 netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
 netcdf_long_name[pcrglobwb_variable_name] = None
@@ -934,6 +922,98 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = "Including runoff from water bodies."
 latex_symbol[pcrglobwb_variable_name] = None
 
+pcrglobwb_variable_name = "accuDirectRunoff"
+netcdf_short_name[pcrglobwb_variable_name] = "accumulated_direct_runoff"
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuInterflowTotal"
+netcdf_short_name[pcrglobwb_variable_name] = "accumulated_interflow"
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuSurfaceWaterAbstraction"
+netcdf_short_name[pcrglobwb_variable_name] = "accumulated_surface_water_abstraction"
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuWaterBodyActEvaporation"
+netcdf_short_name[pcrglobwb_variable_name] = "accumulated_water_body_actual_evaporation"
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuNonIrrReturnFlow"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "accumulated_return_flow_from_non_irrigation_demand_withdrawal"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuSurfaceWaterInf"
+netcdf_short_name[pcrglobwb_variable_name] = "accumulated_surface_water_infiltration"
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuNetGroundwaterDischarge"
+netcdf_short_name[pcrglobwb_variable_name] = "accumulated_net_groundwater_discharge"
+netcdf_unit[pcrglobwb_variable_name] = "m3.s-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = "baseflow - surface_water_infiltration."
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "accuStorGroundwaterTotalVolume"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "accumulated_total_groundwater_storage_volume"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m3"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = "Non fossil and fossil groundwater storage."
+latex_symbol[pcrglobwb_variable_name] = None
+
 pcrglobwb_variable_name = "net_liquid_water_to_soil"
 netcdf_short_name[pcrglobwb_variable_name] = "net_liquid_water_to_soil"
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
@@ -1144,32 +1224,6 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
-pcrglobwb_variable_name = "irrWaterConsumption"
-netcdf_short_name[pcrglobwb_variable_name] = (
-    "consumptive_water_use_for_irrigation_demand"
-)
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "irrReturnFlow"
-netcdf_short_name[pcrglobwb_variable_name] = (
-    "return_flow_from_irrigation_demand_withdrawal"
-)
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "land_surface_water_balance"
 netcdf_short_name[pcrglobwb_variable_name] = "land_surface_water_balance"
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
@@ -1191,17 +1245,6 @@ netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
 netcdf_long_name[pcrglobwb_variable_name] = None
 description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = "Fraction of surface water over the cell area."
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "totalPotentialMaximumGrossDemand"
-netcdf_short_name[pcrglobwb_variable_name] = "totalPotentialMaximumGrossDemand"
-netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "groundwaterAbsReturnFlow"
@@ -1226,9 +1269,8 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
-
-pcrglobwb_variable_name = "irrigationTranspiration"
-netcdf_short_name[pcrglobwb_variable_name] = "transpiration_from_irrigation"
+pcrglobwb_variable_name = "netGroundwaterDischarge"
+netcdf_short_name[pcrglobwb_variable_name] = "net_groundwater_discharge"
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
 netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
 netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
@@ -1236,35 +1278,10 @@ netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
 netcdf_long_name[pcrglobwb_variable_name] = None
 description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = (
-    "Flux values given are over the entire cell area (not only irrigation fraction)."
+    "baseflow - surface_water_infiltration. Values can be negative."
 )
 latex_symbol[pcrglobwb_variable_name] = None
 
-pcrglobwb_variable_name = "floodDepth"
-netcdf_short_name[pcrglobwb_variable_name] = "flood_innundation_depth"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = (
-    "Flood innundation depth above the channel flood plain. Not including flood overtopping reservoirs and lakes."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "floodVolume"
-netcdf_short_name[pcrglobwb_variable_name] = "flood_innundation_volume"
-netcdf_unit[pcrglobwb_variable_name] = "m3"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = (
-    "Flood innundation volume above the channel storage capacity. Not including flood overtopping reservoirs and lakes."
-)
-latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "surfaceWaterLevel"
 netcdf_short_name[pcrglobwb_variable_name] = "surface_water_level"
@@ -1411,39 +1428,6 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
-pcrglobwb_variable_name = "domesticWaterConsumptionVolume"
-netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "industryWaterConsumptionVolume"
-netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "livestockWaterConsumptionVolume"
-netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "precipitation_at_irrigation"
 netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
@@ -1484,6 +1468,19 @@ comment[pcrglobwb_variable_name] = (
 latex_symbol[pcrglobwb_variable_name] = None
 
 pcrglobwb_variable_name = "transpiration_from_irrigation"
+netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m.month-1"
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m.year-1"
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = (
+    "Flux values given are over the entire cell area (not only irrigation fraction)."
+)
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "irrigation_direct_loss_irrigation"
 netcdf_short_name[pcrglobwb_variable_name] = pcrglobwb_variable_name
 netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
 netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m.week-1"
@@ -1573,17 +1570,6 @@ comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None
 
 
-pcrglobwb_variable_name = "relativeGroundwaterHead"
-netcdf_short_name[pcrglobwb_variable_name] = "relativeGroundwaterHead"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
 pcrglobwb_variable_name = "groundwaterVolumeEstimate"
 netcdf_short_name[pcrglobwb_variable_name] = "groundwater_volume_estimate"
 netcdf_unit[pcrglobwb_variable_name] = "m3"
@@ -1610,232 +1596,13 @@ comment[pcrglobwb_variable_name] = (
 )
 latex_symbol[pcrglobwb_variable_name] = None
 
-# for the two-layer model
-pcrglobwb_variable_name = "top_uppermost_layer"
-netcdf_short_name[pcrglobwb_variable_name] = "top_elevation_of_uppermost_layer"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = "Zero elevation values indicate mean sea level."
-latex_symbol[pcrglobwb_variable_name] = None
-
-# for the two-layer model
-pcrglobwb_variable_name = "bottom_uppermost_layer"
-netcdf_short_name[pcrglobwb_variable_name] = "bottom_elevation_of_uppermost_layer"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = (
-    "Zero elevation values indicate mean sea level. This elevation is also the top_elevation_of_lowermost_layer."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-# for the two-layer model
-pcrglobwb_variable_name = "bottom_lowermost_layer"
-netcdf_short_name[pcrglobwb_variable_name] = "bottom_elevation_of_lowermost_layer"
-netcdf_unit[pcrglobwb_variable_name] = "m"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = "Zero elevation values indicate mean sea level."
-latex_symbol[pcrglobwb_variable_name] = None
-
-# test variable
-pcrglobwb_variable_name = "test"
-netcdf_short_name[pcrglobwb_variable_name] = "test"
-netcdf_unit[pcrglobwb_variable_name] = "undefined"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_long_name[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-
-# eartH2Observe (E2O) variables, added by RvB (23 Feb 2017)
-
-# water balance components
-
-pcrglobwb_variable_name = "Precip"
-netcdf_short_name[pcrglobwb_variable_name] = "Precip"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "precipitation_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "total precipitation"
-description[pcrglobwb_variable_name] = (
-    "Average of total precipitation (Rainf+Snowf), positive downwards"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "Evap"
-netcdf_short_name[pcrglobwb_variable_name] = "Evap"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "water_evaporation_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "total evatranpiration"
-description[pcrglobwb_variable_name] = (
-    "Sum of all evaporation sources, averaged over a grid cell, positive downwards"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "Runoff"
-netcdf_short_name[pcrglobwb_variable_name] = "Runoff"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "runoff_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "Total runoff"
-description[pcrglobwb_variable_name] = "Average total liquid water draining from land"
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "Qs"
-netcdf_short_name[pcrglobwb_variable_name] = "Qs"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "surface_runoff_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "surface runoff"
-description[pcrglobwb_variable_name] = (
-    "Runoff from the land surface and/or subsurface stormflow"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "Qsb"
-netcdf_short_name[pcrglobwb_variable_name] = "Qsb"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "subsurface_runoff_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "Subsurface runoff"
-description[pcrglobwb_variable_name] = (
-    "Gravity drainage and/or slow response lateral flow."
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "Qsm"
-netcdf_short_name[pcrglobwb_variable_name] = "Qsm"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "surface_snow_melt_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "snowmelt"
-description[pcrglobwb_variable_name] = (
-    "Average liquid water generated from solid to liquid phase change in the snow"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "PotEvap"
-netcdf_short_name[pcrglobwb_variable_name] = "PotEvap"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "water_potential_evaporation_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "potential evapotranspiration"
-description[pcrglobwb_variable_name] = (
-    "The flux as computed for evapotranspiration but will all resistances set to zero, except the aerodynamic resistance, positive downwards"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "ECanop"
-netcdf_short_name[pcrglobwb_variable_name] = "ECanop"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "water_evaporation_flux_from_canopy"
-netcdf_long_name[pcrglobwb_variable_name] = "interception evaporation"
-description[pcrglobwb_variable_name] = (
-    "Evaporation from canopy interception, averaged over all vegetation types within a grid cell, positive downwards"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "TVeg"
-netcdf_short_name[pcrglobwb_variable_name] = "TVeg"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "transpiration_flux"
-netcdf_long_name[pcrglobwb_variable_name] = "vegetation transpiration"
-description[pcrglobwb_variable_name] = (
-    "Vegetation transpiration, averaged over all vegetation types within a grid cell, positive downwards"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "ESoil"
-netcdf_short_name[pcrglobwb_variable_name] = "ESoil"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "water_evaporation_flux_from_soil"
-netcdf_long_name[pcrglobwb_variable_name] = "bare soil evaporation"
-description[pcrglobwb_variable_name] = "Evaporation from bare soil, positive downwards"
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "EWater"
-netcdf_short_name[pcrglobwb_variable_name] = "EWater"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "Open water evaporation"
-description[pcrglobwb_variable_name] = (
-    "Evaporation from surface water storage (lakes, river Chanel, floodplains, etc.), positive downwards"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "RivOut"
-netcdf_short_name[pcrglobwb_variable_name] = "RivOut"
-netcdf_unit[pcrglobwb_variable_name] = "m3 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "river discharge"
-description[pcrglobwb_variable_name] = (
-    "Water volume leaving the cell, positive downstream"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-
 # added by Joren
 pcrglobwb_variable_name = "transportVolSnow"
 netcdf_short_name[pcrglobwb_variable_name] = "transportVolSnow"
 netcdf_unit[pcrglobwb_variable_name] = "m^3/day"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
 netcdf_standard_name[pcrglobwb_variable_name] = "transportVolSnow"
 netcdf_long_name[pcrglobwb_variable_name] = "Transport Snow Water Equivalent"
 description[pcrglobwb_variable_name] = (
@@ -1847,8 +1614,9 @@ latex_symbol[pcrglobwb_variable_name] = None
 pcrglobwb_variable_name = "incomingVolSnow"
 netcdf_short_name[pcrglobwb_variable_name] = "incomingVolSnow"
 netcdf_unit[pcrglobwb_variable_name] = "m^3/day"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
 netcdf_standard_name[pcrglobwb_variable_name] = "incomingVolSnow"
 netcdf_long_name[pcrglobwb_variable_name] = "Incoming Snow Water Equivalent"
 description[pcrglobwb_variable_name] = (
@@ -1860,8 +1628,9 @@ latex_symbol[pcrglobwb_variable_name] = None
 pcrglobwb_variable_name = "transportFreeWater"
 netcdf_short_name[pcrglobwb_variable_name] = "transportFreeWater"
 netcdf_unit[pcrglobwb_variable_name] = "m^3/day"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
 netcdf_standard_name[pcrglobwb_variable_name] = "transportFreeWater"
 netcdf_long_name[pcrglobwb_variable_name] = "Transport of Water in Snow Pack"
 description[pcrglobwb_variable_name] = (
@@ -1873,355 +1642,15 @@ latex_symbol[pcrglobwb_variable_name] = None
 pcrglobwb_variable_name = "incomingFreeWater"
 netcdf_short_name[pcrglobwb_variable_name] = "incomingFreeWater"
 netcdf_unit[pcrglobwb_variable_name] = "m^3/day"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
 netcdf_standard_name[pcrglobwb_variable_name] = "incomingFreeWater"
 netcdf_long_name[pcrglobwb_variable_name] = "Incoming Water in Snow Pack"
 description[pcrglobwb_variable_name] = (
     "Incoming of total water mass in the snowpack (liquid), averaged over a grid cell"
 )
 comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-
-# state variables
-
-pcrglobwb_variable_name = "SWE"
-netcdf_short_name[pcrglobwb_variable_name] = "SWE"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "liquid_water_content_of_surface_snow"
-netcdf_long_name[pcrglobwb_variable_name] = "Snow water equivalent"
-description[pcrglobwb_variable_name] = (
-    "Total water mass of the snowpack (liquid or frozen), averaged over a grid cell"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "CanopInt"
-netcdf_short_name[pcrglobwb_variable_name] = "SWE"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "Total canopy water storage"
-description[pcrglobwb_variable_name] = (
-    "Total canopy interception, averaged over all vegetation types within a grid cell (included both solid and liquid)"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "SurfStor"
-netcdf_short_name[pcrglobwb_variable_name] = "SurfStor"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "Surface Water Storage"
-description[pcrglobwb_variable_name] = (
-    "Total liquid water storage, other than soil, snow or interception storage (i.e. lakes, river channel or depression storage)."
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "SurfMoist"
-netcdf_short_name[pcrglobwb_variable_name] = "SurfMoist"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "Surface soil moisture"
-description[pcrglobwb_variable_name] = "first model layer (SurfLayerThick)"
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "RootMoist"
-netcdf_short_name[pcrglobwb_variable_name] = "RootMoist"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "Root zone soil moisture"
-description[pcrglobwb_variable_name] = (
-    "Total soil moisture available for evapotranspiration (RootLayerThick)"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "GroundMoist"
-netcdf_short_name[pcrglobwb_variable_name] = "GroundMoist"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "groundwater"
-description[pcrglobwb_variable_name] = (
-    "groundwater not directly available for evapotranspiration"
-)
-comment[pcrglobwb_variable_name] = None
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "TotMoist"
-netcdf_short_name[pcrglobwb_variable_name] = "TotMoist"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-netcdf_standard_name[pcrglobwb_variable_name] = "N.A."
-netcdf_long_name[pcrglobwb_variable_name] = "Total soil moisture"
-description[pcrglobwb_variable_name] = (
-    "Vertically integrated total soil moisture (RootLayerThick)"
-)
-comment[pcrglobwb_variable_name] = "equals RootMoist"
-latex_symbol[pcrglobwb_variable_name] = None
-
-
-# Ulysses
-
-# surface temperature
-pcrglobwb_variable_name = "ulyssesTsurf"
-netcdf_short_name[pcrglobwb_variable_name] = "Tsurf"
-netcdf_long_name[pcrglobwb_variable_name] = "Average surface temperature"
-netcdf_standard_name[pcrglobwb_variable_name] = "surface_temperature"
-netcdf_unit[pcrglobwb_variable_name] = "K"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "Average of all vegetation, bare soil and snow skin temperatures."
-)
-comment[pcrglobwb_variable_name] = (
-    description[pcrglobwb_variable_name]
-    + " This variable is not simulated by PCR-GLOBWB."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-# total precipitation
-pcrglobwb_variable_name = "ulyssesP"
-netcdf_short_name[pcrglobwb_variable_name] = "P"
-netcdf_long_name[pcrglobwb_variable_name] = "total precipitation"
-netcdf_standard_name[pcrglobwb_variable_name] = "precipitation_flux"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = "Average of total precipitation (Rainf+Snowf)."
-comment[pcrglobwb_variable_name] = (
-    f"{description[pcrglobwb_variable_name]} Positive direction is downwards."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-# total evaporation and transpiration, land only
-pcrglobwb_variable_name = "ulyssesET"
-netcdf_short_name[pcrglobwb_variable_name] = "ET"
-netcdf_long_name[pcrglobwb_variable_name] = "Total evapotranspiration"
-netcdf_standard_name[pcrglobwb_variable_name] = "water evaporation_flux"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "Sum of all evaporation sources, averaged over a grid cell."
-)
-comment[pcrglobwb_variable_name] = (
-    description[pcrglobwb_variable_name]
-    + " Not including evaporation from surface water bodies (which are simulated by the routing module of PCR-GLOBWB)."
-    + " Positive direction is downwards."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-# snow water equivalent
-pcrglobwb_variable_name = "ulyssesSWE"
-netcdf_short_name[pcrglobwb_variable_name] = "SWE"
-netcdf_long_name[pcrglobwb_variable_name] = "Snow water equivalent"
-netcdf_standard_name[pcrglobwb_variable_name] = "snow_water_equivalent"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "The amount of water contained within the snow pack."
-)
-comment[pcrglobwb_variable_name] = (
-    description[pcrglobwb_variable_name]
-    + " Including free liquid water stored within/above snow cover."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "ulyssesSWE_excluding_free_water"
-netcdf_short_name[pcrglobwb_variable_name] = "SWE_excluding_free_water"
-netcdf_long_name[pcrglobwb_variable_name] = "Snow water equivalent_excluding_free_water"
-netcdf_standard_name[pcrglobwb_variable_name] = (
-    "snow_water_equivalent_excluding_free_water"
-)
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "The amount of water contained within the snow pack, but excluding free liquid water stored within/above snow cover."
-)
-comment[pcrglobwb_variable_name] = description[pcrglobwb_variable_name]
-latex_symbol[pcrglobwb_variable_name] = None
-
-# snowmelt
-pcrglobwb_variable_name = "ulyssesQsm"
-netcdf_short_name[pcrglobwb_variable_name] = "Qsm"
-netcdf_long_name[pcrglobwb_variable_name] = "Snowmelt"
-netcdf_standard_name[pcrglobwb_variable_name] = "surface_snow_melt_flux"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "Average liquid water generated from solid to liquid phase change in the snow."
-)
-comment[pcrglobwb_variable_name] = (
-    description[pcrglobwb_variable_name]
-    + " Positive direction indicates changes from solid to liquid phase."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-# total volumetric soil moisture
-pcrglobwb_variable_name = "ulyssesSM"
-netcdf_short_name[pcrglobwb_variable_name] = "SM"
-netcdf_long_name[pcrglobwb_variable_name] = (
-    "Percentage of water with respect to the available volume in the soil layers."
-)
-netcdf_standard_name[pcrglobwb_variable_name] = "total_volumetric_soil_moisture"
-netcdf_unit[pcrglobwb_variable_name] = "%"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "Volumetric soil moisture content in the soil layers at the end of each model time step."
-)
-comment[pcrglobwb_variable_name] = description[pcrglobwb_variable_name]
-
-# total runoff
-pcrglobwb_variable_name = "ulyssesQrRunoff"
-netcdf_short_name[pcrglobwb_variable_name] = "Qr"
-netcdf_long_name[pcrglobwb_variable_name] = "Total runoff."
-netcdf_standard_name[pcrglobwb_variable_name] = "runoff_flux"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = "Average total liquid water draining from land. "
-comment[pcrglobwb_variable_name] = (
-    f"{description[pcrglobwb_variable_name]} Positive direction is into grid cell."
-)
-
-# gridded river discharge
-pcrglobwb_variable_name = "ulyssesDischarge"
-netcdf_short_name[pcrglobwb_variable_name] = "Q"
-netcdf_long_name[pcrglobwb_variable_name] = "Gridded river discharge."
-netcdf_standard_name[pcrglobwb_variable_name] = "gridded_river_discharge"
-netcdf_unit[pcrglobwb_variable_name] = "m3 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = "Water volume leaving the cell."
-comment[pcrglobwb_variable_name] = (
-    f"{description[pcrglobwb_variable_name]} Positive indicates downstream direction."
-)
-
-pcrglobwb_variable_name = "ulyssesSnowFraction"
-netcdf_short_name[pcrglobwb_variable_name] = "snowFraction"
-netcdf_long_name[pcrglobwb_variable_name] = "snowFraction"
-netcdf_standard_name[pcrglobwb_variable_name] = "snowFraction"
-netcdf_unit[pcrglobwb_variable_name] = "m2 m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = "Snow fraction over grid cell."
-comment[pcrglobwb_variable_name] = description[pcrglobwb_variable_name]
-
-pcrglobwb_variable_name = "ulyssesSMUpp"
-netcdf_short_name[pcrglobwb_variable_name] = "UppSM"
-netcdf_long_name[pcrglobwb_variable_name] = (
-    "Percentage of water with respect to the available volume in the top soil (<= 30 cm)."
-)
-netcdf_standard_name[pcrglobwb_variable_name] = "upper_volumetric_soil_moisture"
-netcdf_unit[pcrglobwb_variable_name] = "%"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "Volumetric soil moisture content in the top soil (<= 30 cm) at the end of each model time step."
-)
-comment[pcrglobwb_variable_name] = description[pcrglobwb_variable_name]
-
-pcrglobwb_variable_name = "ulyssesSMLow"
-netcdf_short_name[pcrglobwb_variable_name] = "LowSM"
-netcdf_long_name[pcrglobwb_variable_name] = (
-    "Percentage of water with respect to the available volume in the lower soil layer (30-150 cm)."
-)
-netcdf_standard_name[pcrglobwb_variable_name] = "lower_volumetric_soil_moisture"
-netcdf_unit[pcrglobwb_variable_name] = "%"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "Volumetric soil moisture content in the lower soil layer (30-150 cm) at the end of each model time step."
-)
-comment[pcrglobwb_variable_name] = description[pcrglobwb_variable_name]
-
-pcrglobwb_variable_name = "ulyssessRefPET"
-netcdf_short_name[pcrglobwb_variable_name] = "RefPET"
-netcdf_long_name[pcrglobwb_variable_name] = (
-    "reference potential evaporation and transpiration"
-)
-netcdf_standard_name[pcrglobwb_variable_name] = "RefPET"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "reference potential evaporation, averaged over a grid cell."
-)
-comment[pcrglobwb_variable_name] = (
-    f"{description[pcrglobwb_variable_name]} Positive direction is downwards."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "ulyssessCropPET"
-netcdf_short_name[pcrglobwb_variable_name] = "CropPET"
-netcdf_long_name[pcrglobwb_variable_name] = (
-    "reference potential evaporation and transpiration"
-)
-netcdf_standard_name[pcrglobwb_variable_name] = "water evaporation_flux"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2 s-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = (
-    "potential evaporation and transpiration, averaged over a grid cell."
-)
-comment[pcrglobwb_variable_name] = (
-    description[pcrglobwb_variable_name]
-    + " Not including ones from surface water bodies (which are simulated by the routing module of PCR-GLOBWB)."
-    + " Positive direction is downwards."
-)
-latex_symbol[pcrglobwb_variable_name] = None
-
-pcrglobwb_variable_name = "ulyssesTWS"
-netcdf_short_name[pcrglobwb_variable_name] = "TWS"
-netcdf_long_name[pcrglobwb_variable_name] = "total_thickness_of_water_storage"
-netcdf_standard_name[pcrglobwb_variable_name] = "total_thickness_of_water_storage"
-netcdf_unit[pcrglobwb_variable_name] = "kg m-2"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
-description[pcrglobwb_variable_name] = "total_thickness_of_water_storage"
-comment[pcrglobwb_variable_name] = description[pcrglobwb_variable_name]
 latex_symbol[pcrglobwb_variable_name] = None
 
 
@@ -2347,18 +1776,6 @@ description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = (
     "unrouted Urban Surface Runoff TDS loadings (for salinity pollution)"
 )
-latex_symbol[pcrglobwb_variable_name] = None
-
-# irrigation return flow
-pcrglobwb_variable_name = "Irr_RF"
-netcdf_short_name[pcrglobwb_variable_name] = "Irr_RF"
-netcdf_unit[pcrglobwb_variable_name] = "m3.day-1"
-netcdf_weekly_total_unit[pcrglobwb_variable_name] = "m3.week-1"
-netcdf_monthly_total_unit[pcrglobwb_variable_name] = "m3.month-1"
-netcdf_yearly_total_unit[pcrglobwb_variable_name] = "m3.year-1"
-netcdf_long_name[pcrglobwb_variable_name] = "irrigation_return_flow"
-description[pcrglobwb_variable_name] = None
-comment[pcrglobwb_variable_name] = "irrigation return flows"
 latex_symbol[pcrglobwb_variable_name] = None
 
 # unrouted irrigation TDS loads
@@ -2859,4 +2276,238 @@ netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
 netcdf_long_name[pcrglobwb_variable_name] = "pathogen_concentration"
 description[pcrglobwb_variable_name] = None
 comment[pcrglobwb_variable_name] = "In-stream pathogen (FC) concentration in cfu.100ml"
+latex_symbol[pcrglobwb_variable_name] = None
+
+# ======================================================================================
+# STATIC MODEL PARAMETERS (outStaticNC): constant over time, written once at startup
+# ======================================================================================
+
+pcrglobwb_variable_name = "recessionCoeff"
+netcdf_short_name[pcrglobwb_variable_name] = "groundwater_recession_coefficient"
+netcdf_unit[pcrglobwb_variable_name] = "day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "specificYield"
+netcdf_short_name[pcrglobwb_variable_name] = "aquifer_specific_yield"
+netcdf_unit[pcrglobwb_variable_name] = "1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatAquifer"
+netcdf_short_name[pcrglobwb_variable_name] = "aquifer_saturated_hydraulic_conductivity"
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "riverBedConductivity"
+netcdf_short_name[pcrglobwb_variable_name] = "river_bed_hydraulic_conductivity"
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "totalGroundwaterThickness"
+netcdf_short_name[pcrglobwb_variable_name] = "total_groundwater_thickness"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "cellArea"
+netcdf_short_name[pcrglobwb_variable_name] = "cell_area"
+netcdf_unit[pcrglobwb_variable_name] = "m2"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "channelLength"
+netcdf_short_name[pcrglobwb_variable_name] = "channel_length"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "gradient"
+netcdf_short_name[pcrglobwb_variable_name] = "channel_gradient"
+netcdf_unit[pcrglobwb_variable_name] = "m.m-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "manningsN"
+netcdf_short_name[pcrglobwb_variable_name] = "channel_manning_coefficient"
+netcdf_unit[pcrglobwb_variable_name] = "s.m-1/3"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatUpp"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "upper_soil_saturated_hydraulic_conductivity"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatLow"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "lower_soil_saturated_hydraulic_conductivity"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapUpp"
+netcdf_short_name[pcrglobwb_variable_name] = "upper_soil_storage_capacity"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapLow"
+netcdf_short_name[pcrglobwb_variable_name] = "lower_soil_storage_capacity"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatUpp000005"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "soil_saturated_hydraulic_conductivity_0_5cm"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatUpp005030"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "soil_saturated_hydraulic_conductivity_5_30cm"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "kSatLow030150"
+netcdf_short_name[pcrglobwb_variable_name] = (
+    "soil_saturated_hydraulic_conductivity_30_150cm"
+)
+netcdf_unit[pcrglobwb_variable_name] = "m.day-1"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapUpp000005"
+netcdf_short_name[pcrglobwb_variable_name] = "soil_storage_capacity_0_5cm"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapUpp005030"
+netcdf_short_name[pcrglobwb_variable_name] = "soil_storage_capacity_5_30cm"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "storCapLow030150"
+netcdf_short_name[pcrglobwb_variable_name] = "soil_storage_capacity_30_150cm"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
+latex_symbol[pcrglobwb_variable_name] = None
+
+pcrglobwb_variable_name = "rootZoneWaterStorageCap"
+netcdf_short_name[pcrglobwb_variable_name] = "root_zone_water_storage_capacity"
+netcdf_unit[pcrglobwb_variable_name] = "m"
+netcdf_weekly_total_unit[pcrglobwb_variable_name] = None
+netcdf_monthly_total_unit[pcrglobwb_variable_name] = None
+netcdf_yearly_total_unit[pcrglobwb_variable_name] = None
+netcdf_long_name[pcrglobwb_variable_name] = None
+description[pcrglobwb_variable_name] = None
+comment[pcrglobwb_variable_name] = None
 latex_symbol[pcrglobwb_variable_name] = None

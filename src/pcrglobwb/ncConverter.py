@@ -81,24 +81,31 @@ class PCR2netCDF:
                 self.attributeDictionary[ncAttributeKey] = ncAttribute
 
     def createNetCDF(
-        self, ncFileName, varName, varUnits, longName=None, standardName=None
+        self,
+        ncFileName,
+        varName,
+        varUnits,
+        longName=None,
+        standardName=None,
+        static=False,
     ):
 
         rootgrp = nc.Dataset(ncFileName, "w", format=self.format)
 
         # time is unlimited, other dimensions are fixed
-        rootgrp.createDimension("time", None)
+        if not static:
+            rootgrp.createDimension("time", None)
         rootgrp.createDimension("lat", len(self.latitudes))
         rootgrp.createDimension("lon", len(self.longitudes))
 
-        date_time = rootgrp.createVariable("time", "f4", ("time",))
-        date_time.standard_name = "time"
-        date_time.long_name = "Days since 1901-01-01"
+        if not static:
+            date_time = rootgrp.createVariable("time", "f4", ("time",))
+            date_time.standard_name = "time"
+            date_time.long_name = "Days since 1901-01-01"
 
-        # fixed reference date for Ulysses
-        date_time.units = "days since 1901-01-01"
+            date_time.units = "days since 1901-01-01"
 
-        date_time.calendar = "standard"
+            date_time.calendar = "standard"
 
         lat = rootgrp.createVariable("lat", "f4", ("lat",))
         lat.long_name = "latitude"
@@ -124,11 +131,7 @@ class PCR2netCDF:
         var = rootgrp.createVariable(
             shortVarName,
             "f4",
-            (
-                "time",
-                "lat",
-                "lon",
-            ),
+            ("lat", "lon") if static else ("time", "lat", "lon"),
             fill_value=vos.MV,
             zlib=self.zlib,
         )
@@ -147,16 +150,20 @@ class PCR2netCDF:
 
         rootgrp = nc.Dataset(ncFileName, "a")
 
-        date_time = rootgrp.variables["time"]
-        if posCnt is None:
-            posCnt = len(date_time)
-        date_time[posCnt] = nc.date2num(timeStamp, date_time.units, date_time.calendar)
-
         # flip variable if necessary (to follow the CF convention)
         if self.netcdf_y_orientation_follow_cf_convention:
             varField = np.flipud(varField)
 
-        rootgrp.variables[shortVarName][posCnt, :, :] = varField
+        if timeStamp is None:
+            rootgrp.variables[shortVarName][:, :] = varField
+        else:
+            date_time = rootgrp.variables["time"]
+            if posCnt is None:
+                posCnt = len(date_time)
+            date_time[posCnt] = nc.date2num(
+                timeStamp, date_time.units, date_time.calendar
+            )
+            rootgrp.variables[shortVarName][posCnt, :, :] = varField
 
         rootgrp.sync()
         rootgrp.close()

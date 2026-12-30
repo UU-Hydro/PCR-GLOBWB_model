@@ -1,5 +1,6 @@
 import datetime
 import logging
+import os
 
 import pcraster as pcr
 
@@ -33,10 +34,12 @@ class Reporting:
                 configuration.globalOptions["inputDir"],
             )
 
+        self.report_static_parameters()
+
     def _output_vars(self, option):
-        return list(
-            set(self.configuration.reportingOptions.get(option, "None").split(","))
-        )
+        names = self.configuration.reportingOptions.get(option, "None").split(",")
+        names = [name.strip() for name in names]
+        return list(dict.fromkeys(n for n in names if n not in ("", "None")))
 
     def initiate_reporting(self):
         # output directory for netCDF files
@@ -54,303 +57,337 @@ class Reporting:
 
         # netCDF output: daily
         self.outDailyTotNC = self._output_vars("outDailyTotNC")
-        if self.outDailyTotNC[0] != "None":
-            for var in self.outDailyTotNC:
+        for var in self.outDailyTotNC:
 
-                logger.info(f"Creating daily netcdf for {var}")
+            logger.info(f"Creating daily netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_dailyTot_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_dailyTot_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # weekly totals
         self.outWeekTotNC = self._output_vars("outWeekTotNC")
-        if self.outWeekTotNC[0] != "None":
-            for var in self.outWeekTotNC:
-                # accumulator
-                vars(self)[f"{var}WeekTot"] = None
+        for var in self.outWeekTotNC:
+            # accumulator
+            vars(self)[f"{var}WeekTot"] = None
 
-                logger.info(f"Creating weekly accumulation netcdf for {var}")
+            logger.info(f"Creating weekly accumulation netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_weekly_total_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_weekly_total_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_weekTot_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_weekTot_output.nc",
+                short_name,
+                unit,
+                long_name,
+            )
 
         self.outWeekAvgNC = self._output_vars("outWeekAvgNC")
 
-        if self.outWeekAvgNC[0] != "None":
-            for var in self.outWeekAvgNC:
-                # accumulator
-                vars(self)[f"{var}WeekTot"] = None
+        for var in self.outWeekAvgNC:
+            # accumulator
+            vars(self)[f"{var}WeekTot"] = None
 
-                vars(self)[f"{var}WeekAvg"] = None
+            vars(self)[f"{var}WeekAvg"] = None
 
-                logger.info(f"Creating weekly average netcdf for {var}")
+            logger.info(f"Creating weekly average netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_weekAvg_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_weekAvg_output.nc",
+                short_name,
+                unit,
+                long_name,
+            )
+
+        # end of week
+        self.outWeekEndNC = self._output_vars("outWeekEndNC")
+        for var in self.outWeekEndNC:
+            logger.info(f"Creating weekly end netcdf for {var}")
+
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
+
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_weekEnd_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
+
+        # weekly maximum
+        self.outWeekMaxNC = self._output_vars("outWeekMaxNC")
+        for var in self.outWeekMaxNC:
+            logger.info(f"Creating weekly maximum netcdf for {var}")
+
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
+
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_weekMax_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # monthly totals
         self.outMonthTotNC = self._output_vars("outMonthTotNC")
-        if self.outMonthTotNC[0] != "None":
-            for var in self.outMonthTotNC:
-                # accumulator
-                vars(self)[f"{var}MonthTot"] = None
+        for var in self.outMonthTotNC:
+            # accumulator
+            vars(self)[f"{var}MonthTot"] = None
 
-                logger.info(f"Creating monthly accumulation netcdf for {var}")
+            logger.info(f"Creating monthly accumulation netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_monthly_total_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_monthly_total_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_monthTot_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_monthTot_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # monthly averages
         self.outMonthAvgNC = self._output_vars("outMonthAvgNC")
-        if self.outMonthAvgNC[0] != "None":
-            for var in self.outMonthAvgNC:
-                # accumulator
-                vars(self)[f"{var}MonthTot"] = None
+        for var in self.outMonthAvgNC:
+            # accumulator
+            vars(self)[f"{var}MonthTot"] = None
 
-                vars(self)[f"{var}MonthAvg"] = None
+            vars(self)[f"{var}MonthAvg"] = None
 
-                logger.info(f"Creating monthly average netcdf for {var}")
+            logger.info(f"Creating monthly average netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_monthAvg_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_monthAvg_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
-            # end of month
+        # end of month
         self.outMonthEndNC = self._output_vars("outMonthEndNC")
-        if self.outMonthEndNC[0] != "None":
-            for var in self.outMonthEndNC:
-                logger.info(f"Creating monthly end netcdf for {var}")
+        for var in self.outMonthEndNC:
+            logger.info(f"Creating monthly end netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_monthEnd_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_monthEnd_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # monthly maximum
         self.outMonthMaxNC = self._output_vars("outMonthMaxNC")
-        if self.outMonthMaxNC[0] != "None":
-            for var in self.outMonthMaxNC:
-                logger.info(f"Creating monthly maximum netcdf for {var}")
+        for var in self.outMonthMaxNC:
+            logger.info(f"Creating monthly maximum netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_monthMax_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_monthMax_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
-            # yearly totals
+        # yearly totals
         self.outAnnuaTotNC = self._output_vars("outAnnuaTotNC")
-        if self.outAnnuaTotNC[0] != "None":
-            for var in self.outAnnuaTotNC:
-                # accumulator
-                vars(self)[f"{var}AnnuaTot"] = None
+        for var in self.outAnnuaTotNC:
+            # accumulator
+            vars(self)[f"{var}AnnuaTot"] = None
 
-                logger.info(f"Creating annual accumulation netcdf for {var}")
+            logger.info(f"Creating annual accumulation netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_yearly_total_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_yearly_total_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_annuaTot_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_annuaTot_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # yearly averages
         self.outAnnuaAvgNC = self._output_vars("outAnnuaAvgNC")
-        if self.outAnnuaAvgNC[0] != "None":
-            for var in self.outAnnuaAvgNC:
-                vars(self)[f"{var}AnnuaAvg"] = None
+        for var in self.outAnnuaAvgNC:
+            vars(self)[f"{var}AnnuaAvg"] = None
 
-                # accumulator
-                vars(self)[f"{var}AnnuaTot"] = None
+            # accumulator
+            vars(self)[f"{var}AnnuaTot"] = None
 
-                logger.info(f"Creating annual average netcdf for {var}")
+            logger.info(f"Creating annual average netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_annuaAvg_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_annuaAvg_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # end of year
         self.outAnnuaEndNC = self._output_vars("outAnnuaEndNC")
-        if self.outAnnuaEndNC[0] != "None":
-            for var in self.outAnnuaEndNC:
-                logger.info(f"Creating annual end netcdf for {var}")
+        for var in self.outAnnuaEndNC:
+            logger.info(f"Creating annual end netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_annuaEnd_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_annuaEnd_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # yearly maximum
         self.outAnnuaMaxNC = self._output_vars("outAnnuaMaxNC")
-        if self.outAnnuaMaxNC[0] != "None":
-            for var in self.outAnnuaMaxNC:
-                logger.info(f"Creating annual maximum netcdf for {var}")
+        for var in self.outAnnuaMaxNC:
+            logger.info(f"Creating annual maximum netcdf for {var}")
 
-                short_name = varDicts.netcdf_short_name[var]
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = varDicts.netcdf_short_name[var]
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_annuaMax_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_annuaMax_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # daily upstream average (through the LDD)
         self.outDailyTotUpsAvgNC = self._output_vars("outDailyTotUpsAvgNC")
-        if self.outDailyTotUpsAvgNC[0] != "None":
-            for var in self.outDailyTotUpsAvgNC:
-                logger.info(f"Creating daily upstream average (LDD) netcdf for {var}")
+        for var in self.outDailyTotUpsAvgNC:
+            logger.info(f"Creating daily upstream average (LDD) netcdf for {var}")
 
-                short_name = f"upstream_average_{varDicts.netcdf_short_name[var]}"
-                unit = varDicts.netcdf_unit[var]
-                long_name = varDicts.netcdf_long_name[var]
-                if long_name is None:
-                    long_name = short_name
-                long_name = f"upstream_average_{long_name}"
-                standard_name = short_name
-                if var in varDicts.netcdf_standard_name:
-                    standard_name = varDicts.netcdf_standard_name[var]
+            short_name = f"upstream_average_{varDicts.netcdf_short_name[var]}"
+            unit = varDicts.netcdf_unit[var]
+            long_name = varDicts.netcdf_long_name[var]
+            if long_name is None:
+                long_name = short_name
+            long_name = f"upstream_average_{long_name}"
+            standard_name = short_name
+            if var in varDicts.netcdf_standard_name:
+                standard_name = varDicts.netcdf_standard_name[var]
 
-                self.netcdfObj.createNetCDF(
-                    f"{self.outNCDir}/{var}_dailyTotUpsAvg_output.nc",
-                    short_name,
-                    unit,
-                    long_name,
-                    standard_name,
-                )
+            self.netcdfObj.createNetCDF(
+                f"{self.outNCDir}/{var}_dailyTotUpsAvg_output.nc",
+                short_name,
+                unit,
+                long_name,
+                standard_name,
+            )
 
         # variables to report
         self.variables_for_report = (
             self.outDailyTotNC
             + self.outWeekTotNC
             + self.outWeekAvgNC
+            + self.outWeekEndNC
+            + self.outWeekMaxNC
             + self.outMonthTotNC
             + self.outMonthAvgNC
             + self.outMonthEndNC
@@ -358,7 +395,7 @@ class Reporting:
             + self.outAnnuaTotNC
             + self.outAnnuaAvgNC
             + self.outAnnuaEndNC
-            + self.outMonthMaxNC
+            + self.outAnnuaMaxNC
             + self.outDailyTotUpsAvgNC
         )
 
@@ -366,21 +403,72 @@ class Reporting:
 
         self.basic_post_processing()
         self.additional_post_processing()
-        # RvB (23 Feb 2017): post-processing for the eartH2Observe project
-        self.e2o_post_processing()
 
-        # post-processing for the Ulysses project
-        self.ulysses_post_processing()
+    def report_static_parameters(self):
+        groundwater = {"static": self._model.groundwater}
+        routing = {"static": self._model.routing}
+        soil_sets = self._model.landSurface.soil_topo_parameters
+        soil = {"static": soil_sets["default"]}
+        # land cover types without their own soil parameters share the default object
+        for coverType, parameters in soil_sets.items():
+            if parameters is not soil_sets["default"]:
+                soil[f"{coverType}_static"] = parameters
 
-        # save model parameters that are constant over time
-        if self._modelTime.timeStepPCR == 1:
-            # recession coefficient (day-1)
-            pcr.report(
-                pcr.ifthen(
-                    self._model.routing.landmask, self._model.groundwater.recessionCoeff
-                ),
-                f"{self.configuration.mapsDir}/globalalpha.map",
-            )
+        sources = {
+            "recessionCoeff": groundwater,
+            "specificYield": groundwater,
+            "kSatAquifer": groundwater,
+            "riverBedConductivity": groundwater,
+            "totalGroundwaterThickness": groundwater,
+            "cellArea": routing,
+            "channelLength": routing,
+            "gradient": routing,
+            "manningsN": routing,
+            "rootZoneWaterStorageCap": soil,
+            # two soil layers
+            "kSatUpp": soil,
+            "kSatLow": soil,
+            "storCapUpp": soil,
+            "storCapLow": soil,
+            # three soil layers
+            "kSatUpp000005": soil,
+            "kSatUpp005030": soil,
+            "kSatLow030150": soil,
+            "storCapUpp000005": soil,
+            "storCapUpp005030": soil,
+            "storCapLow030150": soil,
+        }
+
+        static_dir = f"{self.outNCDir}/static"
+        for var in self._output_vars("outStaticNC"):
+            if var not in sources:
+                raise ValueError(
+                    f"outStaticNC: unknown parameter {var}, choose from {', '.join(sources)}"
+                )
+            for output_type, source in sources[var].items():
+                field = getattr(source, var, None)
+                if field is None:
+                    raise ValueError(
+                        f"outStaticNC: {var} is not used in this model configuration"
+                    )
+
+                logger.info(f"Creating {output_type} netcdf for {var}")
+
+                os.makedirs(static_dir, exist_ok=True)
+                self.netcdfObj.createNetCDF(
+                    f"{static_dir}/{var}_{output_type}_output.nc",
+                    varDicts.netcdf_short_name[var],
+                    varDicts.netcdf_unit[var],
+                    varDicts.netcdf_long_name[var],
+                    static=True,
+                )
+                self.write_output(
+                    var,
+                    output_type,
+                    pcr.ifthen(self._model.routing.landmask, field),
+                    None,
+                    out_dir=static_dir,
+                )
 
     def basic_post_processing(self):
         # forcing
@@ -574,6 +662,16 @@ class Reporting:
         # routing.local_input_to_surface_water / routing.cellArea
         self.totalRunoff = self.runoff + self.local_water_body_flux
 
+        # accumulated total runoff along the drainage network (m3/s)
+        if "accuTotalRunoff" in self.variables_for_report:
+            self.accuTotalRunoff = (
+                pcr.catchmenttotal(
+                    self.totalRunoff * self._model.routing.cellArea,
+                    self._model.routing.lddMap,
+                )
+                / vos.secondsPerDay()
+            )
+
         # water body evaporation from surface water fractions only (m)
         self.waterBodyActEvaporation = self._model.routing.waterBodyEvaporation
         self.waterBodyPotEvaporation = self._model.routing.waterBodyPotEvap
@@ -720,9 +818,6 @@ class Reporting:
         if self._model.routing.quality:
             # water temperature (K)
             self.waterTemp = self._model.routing.waterTemp
-
-            # water height (m)
-            self.waterHeight = self._model.routing.water_height
 
             # ice thickness (m)
             self.iceThickness = self._model.routing.iceThickness
@@ -1056,7 +1151,6 @@ class Reporting:
             for var in (
                 "groundwaterVolumeEstimate",
                 "groundwaterThicknessEstimate",
-                "accuGroundwaterVolumeEstimate",
             )
         ):
             self.groundwaterThicknessEstimate = (
@@ -1067,9 +1161,17 @@ class Reporting:
                 self.groundwaterThicknessEstimate * self._model.routing.cellArea
             )
 
-            self.accuGroundwaterVolumeEstimate = pcr.catchmenttotal(
-                self.groundwaterVolumeEstimate, self._model.routing.lddMap
-            )
+    def write_output(
+        self, var, output_type, field, timeStamp, name_prefix="", out_dir=None
+    ):
+        if self.landmask_for_reporting is not None:
+            field = pcr.ifthen(self.landmask_for_reporting, field)
+        self.netcdfObj.data2NetCDF(
+            f"{out_dir or self.outNCDir}/{var}_{output_type}_output.nc",
+            f"{name_prefix}{varDicts.netcdf_short_name[var]}",
+            pcr.pcr2numpy(field, vos.MV),
+            timeStamp,
+        )
 
     def report(self):
         self.post_processing()
@@ -1082,58 +1184,39 @@ class Reporting:
         logger.info(f"reporting for time {self._modelTime.currTime}")
 
         # daily netCDF output
-        if self.outDailyTotNC[0] != "None":
-            for var in self.outDailyTotNC:
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
-                short_name = varDicts.netcdf_short_name[var]
-
-                self.netcdfObj.data2NetCDF(
-                    f"{self.outNCDir}/{var}_dailyTot_output.nc",
-                    short_name,
-                    pcr.pcr2numpy(self.__getattribute__(var), vos.MV),
-                    timeStamp,
-                )
+        for var in self.outDailyTotNC:
+            self.write_output(var, "dailyTot", vars(self)[var], timeStamp)
 
         # weekly totals
-        if self.outWeekTotNC[0] != "None":
-            for var in self.outWeekTotNC:
-                # initialize at the start of the simulation or reset at the start of the year
-                if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
-                    vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
+        for var in self.outWeekTotNC:
 
-                valid = pcr.ifthen(
-                    pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
-                )
-                vars(self)[f"{var}WeekTot"] += pcr.ifthenelse(
-                    valid, vars(self)[var], pcr.scalar(0.0)
-                )
-                vars(self)[f"{var}_ndays_week"] += pcr.ifthenelse(
-                    valid, pcr.scalar(1.0), pcr.scalar(0.0)
-                )
+            # initialize at the start of the simulation or reset at the start of the week
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.startWeek:
+                vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
+                vars(self)[f"{var}_ndays_week"] = pcr.scalar(0.0)
 
-                # total and report (53 weeks per year)
-                if self._modelTime.doy % 7 == 0 or self._modelTime.endYear:
+            valid = pcr.ifthen(pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV)
+            vars(self)[f"{var}WeekTot"] += pcr.ifthenelse(
+                valid, vars(self)[var], pcr.scalar(0.0)
+            )
+            vars(self)[f"{var}_ndays_week"] += pcr.ifthenelse(
+                valid, pcr.scalar(1.0), pcr.scalar(0.0)
+            )
 
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_weekTot_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}WeekTot"), vos.MV),
-                        timeStamp,
-                    )
-                    vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
+            # total and report
+            if self._modelTime.endWeek:
+                self.write_output(
+                    var, "weekTot", vars(self)[f"{var}WeekTot"], timeStamp
+                )
 
         # weekly averages
-        if self.outWeekAvgNC[0] != "None":
-            for var in self.outWeekAvgNC:
+        for var in self.outWeekAvgNC:
 
-                # initialize at the start of the simulation or reset at the start of the year
-                if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
+            # only if no accumulator is defined
+            if var not in self.outWeekTotNC:
+
+                # initialize at the start of the simulation or reset at the start of the week
+                if self._modelTime.timeStepPCR == 1 or self._modelTime.startWeek:
                     vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
                     vars(self)[f"{var}_ndays_week"] = pcr.scalar(0.0)
 
@@ -1147,40 +1230,70 @@ class Reporting:
                     valid, pcr.scalar(1.0), pcr.scalar(0.0)
                 )
 
-                # average and report (53 weeks per year)
-                if self._modelTime.doy % 7 == 0 or self._modelTime.endYear:
+            # average and report
+            if self._modelTime.endWeek:
+                vars(self)[f"{var}WeekAvg"] = pcr.ifthenelse(
+                    vars(self)[f"{var}_ndays_week"] > 0.0,
+                    vars(self)[f"{var}WeekTot"] / vars(self)[f"{var}_ndays_week"],
+                    pcr.scalar(vos.MV),
+                )
+                self.write_output(
+                    var, "weekAvg", vars(self)[f"{var}WeekAvg"], timeStamp
+                )
 
-                    vars(self)[f"{var}WeekAvg"] = pcr.ifthenelse(
-                        vars(self)[f"{var}_ndays_week"] > 0.0,
-                        vars(self)[f"{var}WeekTot"] / vars(self)[f"{var}_ndays_week"],
-                        pcr.scalar(vos.MV),
-                    )
+        # end of week
+        for var in self.outWeekEndNC:
 
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_weekAvg_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}WeekAvg"), vos.MV),
-                        timeStamp,
-                    )
+            if self._modelTime.endWeek:
+                self.write_output(var, "weekEnd", vars(self)[var], timeStamp)
 
-                    vars(self)[f"{var}WeekTot"] = pcr.scalar(0.0)
-                    vars(self)[f"{var}_ndays_week"] = pcr.scalar(0.0)
+        # maximum
+        for var in self.outWeekMaxNC:
+
+            # initialize at the start of the simulation or reset at the start of the week
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.startWeek:
+                vars(self)[f"{var}WeekMax"] = pcr.scalar(0.0)
+                vars(self)[f"{var}WeekMax"] = vars(self)[var]
+
+            vars(self)[f"{var}WeekMax"] = pcr.max(
+                vars(self)[var], vars(self)[f"{var}WeekMax"]
+            )
+
+            if self._modelTime.endWeek:
+                self.write_output(
+                    var, "weekMax", vars(self)[f"{var}WeekMax"], timeStamp
+                )
 
         # monthly netCDF output: totals
-        if self.outMonthTotNC[0] != "None":
-            for var in self.outMonthTotNC:
+        for var in self.outMonthTotNC:
+
+            # initialize at the start of the simulation or reset at the start of the month
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.day == 1:
+                vars(self)[f"{var}MonthTot"] = pcr.scalar(0.0)
+                vars(self)[f"{var}_ndays_month"] = pcr.scalar(0.0)
+
+            valid = pcr.ifthen(pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV)
+            vars(self)[f"{var}MonthTot"] += pcr.ifthenelse(
+                valid, vars(self)[var], pcr.scalar(0.0)
+            )
+            vars(self)[f"{var}_ndays_month"] += pcr.ifthenelse(
+                valid, pcr.scalar(1.0), pcr.scalar(0.0)
+            )
+
+            if self._modelTime.endMonth:
+                self.write_output(
+                    var, "monthTot", vars(self)[f"{var}MonthTot"], timeStamp
+                )
+        # averages
+        for var in self.outMonthAvgNC:
+
+            # only if no accumulator is defined
+            if var not in self.outMonthTotNC:
 
                 # initialize at the start of the simulation or reset at the start of the month
                 if self._modelTime.timeStepPCR == 1 or self._modelTime.day == 1:
                     vars(self)[f"{var}MonthTot"] = pcr.scalar(0.0)
                     vars(self)[f"{var}_ndays_month"] = pcr.scalar(0.0)
-
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
 
                 valid = pcr.ifthen(
                     pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
@@ -1192,115 +1305,70 @@ class Reporting:
                     valid, pcr.scalar(1.0), pcr.scalar(0.0)
                 )
 
-                if self._modelTime.endMonth:
-
-                    short_name = varDicts.netcdf_short_name[var]
-
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthTot_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}MonthTot"), vos.MV),
-                        timeStamp,
-                    )
-        # averages
-        if self.outMonthAvgNC[0] != "None":
-            for var in self.outMonthAvgNC:
-
-                # only if no accumulator is defined
-                if var not in self.outMonthTotNC:
-
-                    # initialize at the start of the simulation or reset at the start of the month
-                    if self._modelTime.timeStepPCR == 1 or self._modelTime.day == 1:
-                        vars(self)[f"{var}MonthTot"] = pcr.scalar(0.0)
-                        vars(self)[f"{var}_ndays_month"] = pcr.scalar(0.0)
-
-                    # mask for reporting
-                    if self.landmask_for_reporting is not None:
-                        vars(self)[var] = pcr.ifthen(
-                            self.landmask_for_reporting, vars(self)[var]
-                        )
-
-                    valid = pcr.ifthen(
-                        pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
-                    )
-                    vars(self)[f"{var}MonthTot"] += pcr.ifthenelse(
-                        valid, vars(self)[var], pcr.scalar(0.0)
-                    )
-                    vars(self)[f"{var}_ndays_month"] += pcr.ifthenelse(
-                        valid, pcr.scalar(1.0), pcr.scalar(0.0)
-                    )
-
-                if self._modelTime.endMonth:
-                    vars(self)[f"{var}MonthAvg"] = pcr.ifthenelse(
-                        vars(self)[f"{var}_ndays_month"] > 0.0,
-                        vars(self)[f"{var}MonthTot"] / vars(self)[f"{var}_ndays_month"],
-                        pcr.scalar(vos.MV),
-                    )
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthAvg_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}MonthAvg"), vos.MV),
-                        timeStamp,
-                    )
-
-        # end of month
-        if self.outMonthEndNC[0] != "None":
-            for var in self.outMonthEndNC:
-
-                if self._modelTime.endMonth:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthEnd_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(var), vos.MV),
-                        timeStamp,
-                    )
-
-        # maximum
-        if self.outMonthMaxNC[0] != "None":
-            for var in self.outMonthMaxNC:
-
-                # initialize at the start of the simulation or reset at the start of the month
-                if self._modelTime.timeStepPCR == 1 or self._modelTime.day == 1:
-                    vars(self)[f"{var}MonthMax"] = pcr.scalar(0.0)
-                    vars(self)[f"{var}MonthMax"] = vars(self)[var]
-
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
-                vars(self)[f"{var}MonthMax"] = pcr.max(
-                    vars(self)[var], vars(self)[f"{var}MonthMax"]
+            if self._modelTime.endMonth:
+                vars(self)[f"{var}MonthAvg"] = pcr.ifthenelse(
+                    vars(self)[f"{var}_ndays_month"] > 0.0,
+                    vars(self)[f"{var}MonthTot"] / vars(self)[f"{var}_ndays_month"],
+                    pcr.scalar(vos.MV),
+                )
+                self.write_output(
+                    var, "monthAvg", vars(self)[f"{var}MonthAvg"], timeStamp
                 )
 
-                if self._modelTime.endMonth:
+        # end of month
+        for var in self.outMonthEndNC:
 
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_monthMax_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}MonthMax"), vos.MV),
-                        timeStamp,
-                    )
+            if self._modelTime.endMonth:
+                self.write_output(var, "monthEnd", vars(self)[var], timeStamp)
+
+        # maximum
+        for var in self.outMonthMaxNC:
+
+            # initialize at the start of the simulation or reset at the start of the month
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.day == 1:
+                vars(self)[f"{var}MonthMax"] = pcr.scalar(0.0)
+                vars(self)[f"{var}MonthMax"] = vars(self)[var]
+
+            vars(self)[f"{var}MonthMax"] = pcr.max(
+                vars(self)[var], vars(self)[f"{var}MonthMax"]
+            )
+
+            if self._modelTime.endMonth:
+                self.write_output(
+                    var, "monthMax", vars(self)[f"{var}MonthMax"], timeStamp
+                )
 
         # yearly netCDF output: totals
-        if self.outAnnuaTotNC[0] != "None":
-            for var in self.outAnnuaTotNC:
+        for var in self.outAnnuaTotNC:
+
+            # initialize at the start of the simulation or reset at the start of the year
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
+                vars(self)[f"{var}AnnuaTot"] = pcr.scalar(0.0)
+                vars(self)[f"{var}_ndays_year"] = pcr.scalar(0.0)
+
+            valid = pcr.ifthen(pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV)
+            vars(self)[f"{var}AnnuaTot"] += pcr.ifthenelse(
+                valid, vars(self)[var], pcr.scalar(0.0)
+            )
+            vars(self)[f"{var}_ndays_year"] += pcr.ifthenelse(
+                valid, pcr.scalar(1.0), pcr.scalar(0.0)
+            )
+
+            if self._modelTime.endYear:
+                self.write_output(
+                    var, "annuaTot", vars(self)[f"{var}AnnuaTot"], timeStamp
+                )
+
+        # averages
+        for var in self.outAnnuaAvgNC:
+
+            # only if no accumulator is defined
+            if var not in self.outAnnuaTotNC:
 
                 # initialize at the start of the simulation or reset at the start of the year
                 if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
                     vars(self)[f"{var}AnnuaTot"] = pcr.scalar(0.0)
                     vars(self)[f"{var}_ndays_year"] = pcr.scalar(0.0)
-
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
 
                 valid = pcr.ifthen(
                     pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
@@ -1312,249 +1380,61 @@ class Reporting:
                     valid, pcr.scalar(1.0), pcr.scalar(0.0)
                 )
 
-                if self._modelTime.endYear:
+            if self._modelTime.endYear:
 
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaTot_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}AnnuaTot"), vos.MV),
-                        timeStamp,
-                    )
-
-        # averages
-        if self.outAnnuaAvgNC[0] != "None":
-            for var in self.outAnnuaAvgNC:
-
-                # only if no accumulator is defined
-                if var not in self.outAnnuaTotNC:
-
-                    # initialize at the start of the simulation or reset at the start of the year
-                    if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
-                        vars(self)[f"{var}AnnuaTot"] = pcr.scalar(0.0)
-                        vars(self)[f"{var}_ndays_year"] = pcr.scalar(0.0)
-
-                    # mask for reporting
-                    if self.landmask_for_reporting is not None:
-                        vars(self)[var] = pcr.ifthen(
-                            self.landmask_for_reporting, vars(self)[var]
-                        )
-
-                    valid = pcr.ifthen(
-                        pcr.defined(vars(self)[var]), vars(self)[var] != vos.MV
-                    )
-                    vars(self)[f"{var}AnnuaTot"] += pcr.ifthenelse(
-                        valid, vars(self)[var], pcr.scalar(0.0)
-                    )
-                    vars(self)[f"{var}_ndays_year"] += pcr.ifthenelse(
-                        valid, pcr.scalar(1.0), pcr.scalar(0.0)
-                    )
-
-                if self._modelTime.endYear:
-
-                    vars(self)[f"{var}AnnuaAvg"] = pcr.ifthenelse(
-                        vars(self)[f"{var}_ndays_year"] > 0.0,
-                        vars(self)[f"{var}AnnuaTot"] / vars(self)[f"{var}_ndays_year"],
-                        pcr.scalar(vos.MV),
-                    )
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaAvg_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}AnnuaAvg"), vos.MV),
-                        timeStamp,
-                    )
+                vars(self)[f"{var}AnnuaAvg"] = pcr.ifthenelse(
+                    vars(self)[f"{var}_ndays_year"] > 0.0,
+                    vars(self)[f"{var}AnnuaTot"] / vars(self)[f"{var}_ndays_year"],
+                    pcr.scalar(vos.MV),
+                )
+                self.write_output(
+                    var, "annuaAvg", vars(self)[f"{var}AnnuaAvg"], timeStamp
+                )
 
         # end of year
-        if self.outAnnuaEndNC[0] != "None":
-            for var in self.outAnnuaEndNC:
+        for var in self.outAnnuaEndNC:
 
-                if self._modelTime.endYear:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaEnd_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(var), vos.MV),
-                        timeStamp,
-                    )
+            if self._modelTime.endYear:
+                self.write_output(var, "annuaEnd", vars(self)[var], timeStamp)
 
         # maximum
-        if self.outAnnuaMaxNC[0] != "None":
-            for var in self.outAnnuaMaxNC:
+        for var in self.outAnnuaMaxNC:
 
-                # initialize at the start of the simulation or reset at the start of the year
-                if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
-                    vars(self)[f"{var}AnnuaMax"] = pcr.scalar(0.0)
-                    vars(self)[f"{var}AnnuaMax"] = vars(self)[var]
+            # initialize at the start of the simulation or reset at the start of the year
+            if self._modelTime.timeStepPCR == 1 or self._modelTime.doy == 1:
+                vars(self)[f"{var}AnnuaMax"] = pcr.scalar(0.0)
+                vars(self)[f"{var}AnnuaMax"] = vars(self)[var]
 
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
+            vars(self)[f"{var}AnnuaMax"] = pcr.max(
+                vars(self)[var], vars(self)[f"{var}AnnuaMax"]
+            )
 
-                vars(self)[f"{var}AnnuaMax"] = pcr.max(
-                    vars(self)[var], vars(self)[f"{var}AnnuaMax"]
+            if self._modelTime.endYear:
+                self.write_output(
+                    var, "annuaMax", vars(self)[f"{var}AnnuaMax"], timeStamp
                 )
-
-                if self._modelTime.endYear:
-
-                    short_name = varDicts.netcdf_short_name[var]
-                    self.netcdfObj.data2NetCDF(
-                        f"{self.outNCDir}/{var}_annuaMax_output.nc",
-                        short_name,
-                        pcr.pcr2numpy(self.__getattribute__(f"{var}AnnuaMax"), vos.MV),
-                        timeStamp,
-                    )
 
         # daily upstream average (through the LDD)
-        if self.outDailyTotUpsAvgNC[0] != "None":
-            for var in self.outDailyTotUpsAvgNC:
+        for var in self.outDailyTotUpsAvgNC:
 
-                # upstream area
-                if self._modelTime.timeStepPCR == 1:
-                    self.upstream_area = pcr.catchmenttotal(
-                        self._model.routing.cellArea, self._model.routing.lddMap
-                    )
-
-                # mask for reporting
-                if self.landmask_for_reporting is not None:
-                    vars(self)[var] = pcr.ifthen(
-                        self.landmask_for_reporting, vars(self)[var]
-                    )
-
-                # upstream average
-                vars(self)[f"{var}DailyTotUpsAvg"] = (
-                    pcr.catchmenttotal(
-                        vars(self)[var] * self._model.routing.cellArea,
-                        self._model.routing.lddMap,
-                    )
-                    / self.upstream_area
+            # upstream area
+            if self._modelTime.timeStepPCR == 1:
+                self.upstream_area = pcr.catchmenttotal(
+                    self._model.routing.cellArea, self._model.routing.lddMap
                 )
 
-                short_name = f"upstream_average_{varDicts.netcdf_short_name[var]}"
-
-                self.netcdfObj.data2NetCDF(
-                    f"{self.outNCDir}/{var}_dailyTotUpsAvg_output.nc",
-                    short_name,
-                    pcr.pcr2numpy(
-                        self.__getattribute__(f"{var}DailyTotUpsAvg"), vos.MV
-                    ),
-                    timeStamp,
+            # upstream average
+            vars(self)[f"{var}DailyTotUpsAvg"] = (
+                pcr.catchmenttotal(
+                    vars(self)[var] * self._model.routing.cellArea,
+                    self._model.routing.lddMap,
                 )
-
-    def e2o_post_processing(self):
-        # RvB (23 Feb 2017): post-processing of the eartH2Observe variables;
-        # fluxes in kg m-2 s-1 (/86.4 converts m/day to kg m-2 s-1)
-        self.Precip = self._model.meteo.precipitation / 86.4
-        self.Evap = (
-            -(
-                self._model.landSurface.actualET
-                + self._model.routing.waterBodyEvaporation
+                / self.upstream_area
             )
-            / 86.4
-        )
-        self.Runoff = -self._model.routing.runoff / 86.4
-        self.Qs = (
-            -(
-                self._model.landSurface.directRunoff
-                + self._model.landSurface.interflowTotal
+            self.write_output(
+                var,
+                "dailyTotUpsAvg",
+                vars(self)[f"{var}DailyTotUpsAvg"],
+                timeStamp,
+                name_prefix="upstream_average_",
             )
-            / 86.4
-        )
-        self.Qsb = -self._model.groundwater.baseflow / 86.4
-        self.Qsm = self._model.landSurface.snowMelt / 86.4
-        self.PotEvap = -self._model.meteo.referencePotET / 86.4
-        self.ECanop = -self._model.landSurface.interceptEvap / 86.4
-        self.TVeg = -self._model.landSurface.actTranspiTotal / 86.4
-        self.ESoil = -self._model.landSurface.actBareSoilEvap / 86.4
-        self.EWater = -self._model.routing.waterBodyEvaporation / 86.4
-        # (m3/s)
-        self.RivOut = self._model.routing.disChanWaterBody
-
-        # state variables in kg m-2 (*1000 converts m to kg m-2)
-        self.SWE = self._model.landSurface.snowCoverSWE * 1000
-        self.CanopInt = self._model.landSurface.interceptStor * 1000
-        self.SurfStor = (
-            self._model.landSurface.topWaterLayer
-            + (self._model.routing.channelStorage / self._model.routing.cellArea)
-            + pcr.ifthen(
-                self._model.routing.landmask,
-                pcr.ifthen(
-                    pcr.scalar(self._model.routing.WaterBodies.waterBodyIds) > 0.0,
-                    self._model.routing.WaterBodies.waterBodyStorage,
-                ),
-            )
-        ) * 1000
-        # water in SurfLayerThick
-        self.SurfMoist = self._model.landSurface.storUppTotal * 1000
-        # water in RootLayerThick
-        self.RootMoist = (
-            self._model.landSurface.storUppTotal + self._model.landSurface.storLowTotal
-        ) * 1000
-        # equals RootMoist
-        self.TotMoist = self.RootMoist
-        self.GroundMoist = self._model.groundwater.storGroundwater * 1000
-
-    def ulysses_post_processing(self):
-        # PCR-GLOBWB is assumed to write at least ET, SWE, Qsm, SM and Qr
-
-        # surface temperature
-        self.ulyssesTsurf = None
-
-        # (kg m-2 s-1)
-        self.ulyssesP = self._model.meteo.precipitation / 86.4
-
-        # total evaporation and transpiration (kg m-2 s-1), land only
-        self.ulyssesET = -self._model.landSurface.actualET / 86.4
-        # including water bodies
-        self.ulyssesETall = (
-            -(
-                self._model.landSurface.actualET
-                + self._model.routing.waterBodyEvaporation
-            )
-            / 86.4
-        )
-
-        # reference potential evaporation
-        self.ulyssessRefPET = -self.referencePotET / 86.4
-        # with crop coefficient, land only (excluding water)
-        self.ulyssessCropPET = -self._model.landSurface.totalPotET / 86.4
-        # with crop coefficient, land and water
-        self.ulyssessCropPETall = (
-            -(self._model.landSurface.totalPotET + self._model.routing.waterBodyPotEvap)
-            / 86.4
-        )
-
-        # snow water equivalent (kg m-2), including free water above the snow cover
-        self.ulyssesSWE = (
-            self._model.landSurface.snowCoverSWE + self._model.landSurface.snowFreeWater
-        ) * 1000.0
-        # excluding free water above the snow cover
-        self.ulyssesSWE_excluding_free_water = (
-            self._model.landSurface.snowCoverSWE
-        ) * 1000.0
-
-        # snowmelt (kg m-2 s-1)
-        self.ulyssesQsm = self._model.landSurface.snowMelt / 86.4
-
-        # total volumetric soil moisture (%); TODO: this is wrong, fix it
-        self.ulyssesSM = self._model.landSurface.satDegTotal
-        self.ulyssesSMUpp = self._model.landSurface.satDegUppTotal
-        self.ulyssesSMLow = self._model.landSurface.satDegLowTotal
-
-        # total runoff (kg m-2 s-1), land only, excluding local changes in water bodies
-        self.ulyssesQrRunoff = -self._model.routing.runoff / 86.4
-
-        # gridded river discharge
-        self.ulyssesDischarge = self.discharge
-
-        # terrestrial water storage (kg m-2)
-        self.ulyssesTWS = self.totalWaterStorageThickness * 1000.0
-
-        # extra variable for ILAMB evaluation
-        self.ulyssesSnowFraction = pcr.ifthenelse(
-            self.ulyssesSWE > 0.0, pcr.scalar(1.0), pcr.scalar(0.0)
-        )
