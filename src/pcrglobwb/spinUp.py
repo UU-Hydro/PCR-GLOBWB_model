@@ -133,8 +133,19 @@ class SpinUp:
                 shutil.rmtree(self.spinUpOutputDir)
             os.makedirs(self.spinUpOutputDir)
 
-            for filename in glob.glob(os.path.join(self.outNCDir, "*.nc")):
-                shutil.move(filename, self.spinUpOutputDir)
+            # including the subdirectories of coupled models (e.g. wofost/)
+            for filename in glob.glob(
+                os.path.join(self.outNCDir, "**", "*.nc"), recursive=True
+            ):
+                relative = os.path.relpath(filename, self.outNCDir)
+                target = os.path.join(self.spinUpOutputDir, relative)
+                # the spin-up directory can be within the netCDF directory
+                if os.path.commonpath(
+                    [os.path.abspath(filename), os.path.abspath(self.spinUpOutputDir)]
+                ) == os.path.abspath(self.spinUpOutputDir):
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.move(filename, target)
 
         return (
             convSoilSto <= self.minConvForSoilSto

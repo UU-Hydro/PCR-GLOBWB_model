@@ -22,9 +22,9 @@ class ModelTime:
 
     @classmethod
     def forSpinUp(cls, strStartTime, noSpinUp, maxSpinUps):
-        sd = str(strStartTime).split("-")
-        # always end on 31 December of the starting year
-        return cls(strStartTime, f"{sd[0]}-12-31", noSpinUp, maxSpinUps)
+        year = str(strStartTime).split("-")[0]
+        # always the whole starting year, so that a spin-up year ends where the next one starts
+        return cls(f"{year}-01-01", f"{year}-12-31", noSpinUp, maxSpinUps)
 
     @property
     def spinUpStatus(self):

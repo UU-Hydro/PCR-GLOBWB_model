@@ -302,6 +302,12 @@ class IrrigationWaterDemand:
 
         self.rootDepth = landSurface.landCoverObj[self.name].rootDepth
 
+        # outputs of the crop model (WOFOST) of today, if it simulates this land cover;
+        # missing values where no crop is growing
+        crop = None
+        if landSurface.landCoverObj[self.name].wofost is not None:
+            crop = landSurface.landCoverObj[self.name].wofost.outputs
+
         # soil states from landSurface.landCoverObj
         if self.numberOfLayers == 2:
             self.storUpp = landSurface.landCoverObj[self.name].storUpp
@@ -331,8 +337,15 @@ class IrrigationWaterDemand:
         self.irrGrossDemand = pcr.scalar(0.0)
         if self.irrigationType == "irrPaddy":
             # function of cropKC (evaporation and transpiration) and topWaterLayer (water in the field)
+            isGrowing = self.cropKC > 0.75
+            if crop is not None:
+                # also flood the field from emergence until flowering (development stage 1)
+                isGrowing = isGrowing | (pcr.cover(crop.development_stage, 2.0) < 1.0)
+
+            irrTrigger = self.topWaterLayer < self.minTopWaterLayer
+
             self.irrGrossDemand = pcr.ifthenelse(
-                self.cropKC > 0.75,
+                isGrowing & irrTrigger,
                 pcr.max(0.0, self.minTopWaterLayer - self.topWaterLayer),
                 0.0,
             )
@@ -345,17 +358,24 @@ class IrrigationWaterDemand:
                     0.8, self.cropDeplFactor + 0.04 * (5.0 - self.totalPotET * 1000.0)
                 ),
             )
+            if crop is not None:
+                adjDeplFactor = pcr.cover(crop.adjusted_depletion_factor, adjDeplFactor)
+
+            isGrowing = self.cropKC > self.minCropKC
+            if crop is not None:
+                isGrowing = isGrowing | pcr.defined(crop.development_stage)
+
+            irrTrigger = (
+                self.avlWaterAboveWilt - self.totalPotET
+                < (1.0 - adjDeplFactor) * self.totAvlWater
+            )
 
             # irrigation demand to fill totAvlWater (maintaining field capacity)
             self.irrGrossDemand = pcr.ifthenelse(
-                self.cropKC > self.minCropKC,
-                pcr.ifthenelse(
-                    self.avlWaterAboveWilt < (1.0 - adjDeplFactor) * self.totAvlWater,
-                    pcr.max(
-                        0.0,
-                        self.totAvlWater - self.avlWaterAboveWilt,
-                    ),
+                isGrowing & irrTrigger,
+                pcr.max(
                     0.0,
+                    self.totAvlWater - self.avlWaterAboveWilt,
                 ),
                 0.0,
             )
